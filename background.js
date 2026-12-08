@@ -1,0 +1,112 @@
+// Messages from the script pip.js injects into a stream tab, and "Now playing":
+// chrome.storage.session holds { nowPlaying: { url, tabId } } while a stream's tab is open.
+
+chrome.runtime.onMessage.addListener((message, sender) => {
+  if (!sender.tab) return;
+  if (message.type === 'pip-entered') onPipEntered(message, sender.tab.id);
+  else if (message.type === 'close') chrome.tabs.remove(sender.tab.id).catch(() => {});
+  else if (message.type === 'show') {
+    // "Back to tab" in the mini player.
+    chrome.tabs.update(sender.tab.id, { active: true }).catch(() => {});
+    chrome.windows.update(sender.tab.windowId, { focused: true }).catch(() => {});
+  }
+});
+
+async function onPipEntered({ url, returnTabId }, tabId) {
+  // Only one Picture-in-Picture window can be open, so the previous stream would
+  // keep playing unseen in its tab: close it.
+  const { nowPlaying } = await chrome.storage.session.get('nowPlaying');
+  if (nowPlaying && nowPlaying.tabId !== tabId) chrome.tabs.remove(nowPlaying.tabId).catch(() => {});
+  await chrome.storage.session.set({ nowPlaying: { url, tabId } });
+  chrome.tabs.update(returnTabId, { active: true }).catch(() => {}); // that tab may be gone
+}
+
+// The stream's tab is gone (PiP closed, or you closed the tab): nothing is playing.
+chrome.tabs.onRemoved.addListener(async (tabId) => {
+  const { nowPlaying } = await chrome.storage.session.get('nowPlaying');
+  if (nowPlaying?.tabId === tabId) await chrome.storage.session.remove('nowPlaying');
+});
+
+// While something plays: the play triangle in the toolbar icon becomes three dancing
+// bars (still while the tab is silent), and the tooltip says what's playing.
+const ICON_PATHS = { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png' };
+const FRAME_MS = 120; // Each setIcon call also keeps this service worker awake while it plays.
+let animation = null;
+
+async function showIndicator(nowPlaying) {
+  let title = 'QuickWatchPiP';
+  if (nowPlaying) {
+    const { favorites = [] } = await chrome.storage.local.get('favorites');
+    title += ` – playing: ${favorites.find((f) => f.url === nowPlaying.url)?.title ?? nowPlaying.url}`;
+  }
+  await chrome.action.setTitle({ title });
+
+  clearInterval(animation);
+  animation = null;
+  if (!nowPlaying) return chrome.action.setIcon({ path: ICON_PATHS });
+
+  let tick = 0;
+  let audible = true;
+  animation = setInterval(async () => {
+    tick++;
+    // About once a second: is the tab making sound? (Paused → the bars stand still.)
+    if (tick % 8 === 0) audible = (await chrome.tabs.get(nowPlaying.tabId).catch(() => null))?.audible ?? false;
+    const frame = audible ? tick : -1;
+    chrome.action.setIcon({ imageData: { 16: drawBars(16, frame), 32: drawBars(32, frame) } }).catch(() => {});
+  }, FRAME_MS);
+}
+
+/**
+ * The toolbar logo (icons/toolbar.svg, drawn on its 64×64 grid) with three dancing bars
+ * instead of the play triangle, and whooshing speed lines.
+ * Frame -1 draws everything still.
+ */
+function drawBars(size, frame) {
+  const ctx = new OffscreenCanvas(size, size).getContext('2d');
+  ctx.scale(size / 64, size / 64);
+  const wave = (offset) => (frame < 0 ? 0 : Math.sin(frame * 0.7 + offset)); // -1 … 1
+
+  ctx.fillStyle = '#17132B';
+  ctx.beginPath();
+  ctx.roundRect(0, 0, 64, 64, 15);
+  ctx.fill();
+
+  ctx.lineWidth = 3.5;
+  ctx.strokeStyle = 'rgb(255 255 255 / .35)';
+  ctx.beginPath();
+  ctx.roundRect(6, 6, 30, 22, 5);
+  ctx.stroke();
+
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = '#FF4D9A';
+  ctx.beginPath();
+  ctx.moveTo(6 - 1.5 * wave(0.5), 45);
+  ctx.lineTo(10, 45);
+  ctx.moveTo(6 - 1.5 * wave(2), 52);
+  ctx.lineTo(10, 52);
+  ctx.stroke();
+
+  const gradient = ctx.createLinearGradient(15, 16, 60, 59);
+  gradient.addColorStop(0, '#7C5CFF');
+  gradient.addColorStop(1, '#FF4D9A');
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.roundRect(15, 16, 45, 43, 10);
+  ctx.fill();
+
+  ctx.fillStyle = '#fff';
+  for (let i = 0; i < 3; i++) {
+    const height = frame < 0 ? 9 : 19 + 10 * wave(i * 2.1); // 9 … 29
+    ctx.beginPath();
+    ctx.roundRect(22.5 + i * 11, 53 - height, 8, height, 2.5);
+    ctx.fill();
+  }
+  return ctx.getImageData(0, 0, size, size);
+}
+
+chrome.storage.session.onChanged.addListener((changes) => {
+  if (changes.nowPlaying) showIndicator(changes.nowPlaying.newValue).catch(console.error);
+});
+
+// The service worker restarted while something plays: pick the animation back up.
+chrome.storage.session.get('nowPlaying').then(({ nowPlaying }) => nowPlaying && showIndicator(nowPlaying)).catch(console.error);

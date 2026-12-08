@@ -1,0 +1,90 @@
+const YOUTUBE_ID = /^[\w-]{11}$/;
+const TWITCH_CHANNEL = /^\w{3,25}$/;
+const SPOTIFY_TYPES = { track: 'Track', playlist: 'Playlist', album: 'Album', episode: 'Episode', show: 'Podcast', artist: 'Artist' };
+const SPOTIFY_ID = /^[A-Za-z0-9]{22}$/;
+const TWITCH_NON_CHANNELS = new Set(['directory', 'downloads', 'search', 'settings', 'subscriptions', 'videos', 'wallet']);
+
+/**
+ * @typedef {object} Video
+ * @property {string} url  canonical watch page URL (used as the favourite's id)
+ * @property {'youtube' | 'twitch' | 'spotify'} kind
+ * @property {boolean} channel  true for a Twitch channel (can be live)
+ * @property {string} name  fallback title
+ * @property {string | null} thumb  thumbnail URL
+ * @property {string} [type]  Spotify: what the link is, e.g. 'Track' or 'Playlist'
+ */
+
+/**
+ * Recognises a YouTube video, a Twitch channel/VOD or a Spotify track, playlist,
+ * album, artist, podcast or episode URL.
+ * @param {string} input  URL as pasted by the user (scheme optional)
+ * @returns {Video | null}
+ */
+export function parseVideo(input) {
+  const url = toUrl(input);
+  if (!url) return null;
+
+  const host = url.hostname.replace(/^(www|m|music)\./, '');
+  const [first, second] = url.pathname.split('/').filter(Boolean);
+
+  if (host === 'youtube.com' || host === 'youtu.be') {
+    const id =
+      host === 'youtu.be' ? first
+      : ['shorts', 'live', 'embed'].includes(first) ? second
+      : url.searchParams.get('v');
+    if (!id || !YOUTUBE_ID.test(id)) return null;
+    return {
+      url: `https://www.youtube.com/watch?v=${id}`,
+      kind: 'youtube',
+      channel: false,
+      name: 'YouTube video',
+      thumb: `https://i.ytimg.com/vi/${id}/mqdefault.jpg`,
+    };
+  }
+
+  if (host === 'twitch.tv' && first) {
+    if (first === 'videos') {
+      return /^\d+$/.test(second ?? '')
+        ? { url: `https://www.twitch.tv/videos/${second}`, kind: 'twitch', channel: false, name: 'Twitch video', thumb: null }
+        : null;
+    }
+    if (!TWITCH_CHANNEL.test(first) || TWITCH_NON_CHANNELS.has(first)) return null;
+    const login = first.toLowerCase();
+    return {
+      url: `https://www.twitch.tv/${login}`,
+      kind: 'twitch',
+      channel: true,
+      name: first,
+      // Redirects to a "404_preview" image while the channel is offline.
+      thumb: `https://static-cdn.jtvnw.net/previews-ttv/live_user_${login}-440x248.jpg`,
+    };
+  }
+
+  if (host === 'open.spotify.com') {
+    const parts = url.pathname.split('/').filter(Boolean);
+    if (parts[0]?.startsWith('intl-')) parts.shift(); // open.spotify.com/intl-nl/track/…
+    const [what, id] = parts;
+    const type = SPOTIFY_TYPES[what];
+    if (!type || !SPOTIFY_ID.test(id ?? '')) return null;
+    // Title and cover come from Spotify's oEmbed when it's added (popup.js).
+    return { url: `https://open.spotify.com/${what}/${id}`, kind: 'spotify', channel: false, name: `Spotify ${type.toLowerCase()}`, thumb: null, type };
+  }
+
+  return null;
+}
+
+/** Parses a pasted URL (scheme optional); only http(s). */
+function toUrl(input) {
+  const text = input.trim();
+  try {
+    const url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+    return /^https?:$/.test(url.protocol) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Strips notification counts and the site suffix from a tab title. */
+export function cleanTitle(title = '') {
+  return title.replace(/^\(\d+\+?\)\s*/, '').replace(/\s*[-–|]\s*(YouTube|Twitch|Spotify)\s*$/i, '').trim();
+}
