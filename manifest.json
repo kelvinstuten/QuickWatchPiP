@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "QuickWatchPiP",
   "version": "0.4.0",
-  "description": "Your favourite Twitch and YouTube livestreams in Picture-in-Picture with one click, and see who's live. Videos and Spotify too.",
+  "description": "Your favourite streams, videos and music in Picture-in-Picture with one click: Twitch, YouTube and Spotify, and see who's live.",
   "minimum_chrome_version": "116",
   "action": {
     "default_popup": "popup.html",

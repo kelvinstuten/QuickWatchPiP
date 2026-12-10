@@ -20,27 +20,22 @@ Click **New item** and upload `dist/QuickWatchPiP-0.4.0.zip`. Name, summary, ver
 
 **Title:** QuickWatchPiP (from `manifest.json`)
 
-**Summary** (from `manifest.json`): Your favourite Twitch and YouTube livestreams in Picture-in-Picture with one click, and see who's live. Videos and Spotify too.
+**Summary** (from `manifest.json`): Your favourite streams, videos and music in Picture-in-Picture with one click: Twitch, YouTube and Spotify, and see who's live.
 
 **Description:**
 
 ```
-Who's live right now? QuickWatchPiP shows at a glance which of your favourite Twitch and YouTube livestreams are live, and opens one straight into Picture-in-Picture with a single click, so you can keep watching while you work, browse or game.
+QuickWatchPiP keeps your favourite Twitch streams, YouTube videos and Spotify music one click away. Pick one and it floats in Picture-in-Picture, on top of everything, so you can keep watching or listening while you work, browse or game.
 
 HOW IT WORKS
-• Add a favourite by pasting a link, or add the YouTube video, Twitch channel or Spotify page you're on
+• Add a favourite by pasting a link, or add the Twitch channel, YouTube video or Spotify page you're on
 • Click the icon and pick a favourite
 • It opens in a floating Picture-in-Picture window (Spotify in its Miniplayer), and you stay on the tab you were on
 
-BUILT FOR LIVESTREAMS
-• See who's live: a red Live badge on Twitch and YouTube streams that are live right now
-• Live Twitch cards show a recent frame of the stream
-• A Live filter that shows only who's live
-• One click and the stream floats in Picture-in-Picture, on top of everything
-
-ALSO
-• YouTube videos and Twitch videos (VODs)
+FEATURES
+• Twitch channels and videos, YouTube videos and livestreams
 • Spotify tracks, playlists, albums, artists, podcasts and episodes, with their cover and a label saying which it is
+• See who's live: a red Live badge on Twitch and YouTube streams that are live right now, and a Live filter
 • Filter on Twitch, YouTube or Spotify
 • Now playing: the icon's play button turns into dancing bars while something plays; see what, jump to its tab or stop it
 • Drag to reorder; removing asks first
@@ -60,7 +55,7 @@ QuickWatchPiP is not affiliated with or endorsed by YouTube, Google, Twitch or S
 
 **Graphics** (in `store/`; the streams, videos and covers in them are made up):
 - Store icon (128×128): `icons/icon-128.png`
-- Screenshots (1280×800), in this order: `store/screenshot-1-live.png`, `store/screenshot-2-pip.png`, `store/screenshot-3-spotify.png`, `store/screenshot-4-dark.png`
+- Screenshots (1280×800), in this order: `store/screenshot-1-popup.png`, `store/screenshot-2-pip.png`, `store/screenshot-3-spotify.png`, `store/screenshot-4-dark.png`
 - Small promo tile (440×280): `store/promo-small-440x280.png`
 - Marquee promo tile (1400×560): `store/promo-marquee-1400x560.png`
 - Global promo video: leave empty.
@@ -76,7 +71,7 @@ QuickWatchPiP is not affiliated with or endorsed by YouTube, Google, Twitch or S
 **Single purpose description:**
 
 ```
-Keeps a list of the user's favourite Twitch and YouTube livestreams (and videos and Spotify music), shows which are live, and opens them in Picture-in-Picture.
+Keeps a list of the user's favourite Twitch streams, YouTube videos and Spotify music and opens them in Picture-in-Picture, showing which streams are live.
 ```
 
 **Permission justification — storage:**
@@ -117,7 +112,7 @@ youtube.com and twitch.tv: to start Picture-in-Picture in the stream's tab, to r
 
 ```
 No account or login needed for Twitch and YouTube.
-1. Open https://www.twitch.tv/ and go to any live channel, or open any YouTube video.
+1. Open any YouTube video, or go to a live channel on https://www.twitch.tv/.
 2. Click the QuickWatchPiP icon and press Add on the "On this tab" card.
 3. Go to another tab, click the icon again and click the card. The stream opens in Picture-in-Picture and you're switched back to your tab.
 4. The Live filter shows only favourites that are live right now.

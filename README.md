@@ -2,13 +2,13 @@
 
 ![QuickWatchPiP](store/promo-marquee-1400x560.png)
 
-Built for **livestreams**: see at a glance which of your favourite Twitch and YouTube streams are live, and pop one into Picture-in-Picture with one click while you keep working. YouTube videos and Spotify music work too. Everything runs and is stored in your own browser: no server, no account. Works in Chrome, Edge and Brave.
+Your favourite Twitch streams, YouTube videos and Spotify music, one click away in Picture-in-Picture, so you can keep watching or listening while you work. It also shows which of your streams are live. Everything runs and is stored in your own browser: no server, no account. Works in Chrome, Edge and Brave.
 
 QuickWatchPiP is not affiliated with or endorsed by YouTube, Google, Twitch or Spotify.
 
-- **Live**: Twitch channels and YouTube streams that are live right now get a red **Live** badge, and Twitch cards show a recent frame of the stream and "Live now" or "Offline". The **Live** filter shows only who's live. Checked when you open the popup (at most every 3 minutes), without API keys or an account.
-- **Click the icon**: the popup with your favourites as cards. **Click a card** and the stream opens in Picture-in-Picture, while you stay on the tab you were on.
+- **Click the icon**: the popup with your favourites as cards. **Click a card** and it opens in Picture-in-Picture, while you stay on the tab you were on.
 - **Add** a favourite by pasting a link, or from the **On this tab** card when you're on a Twitch channel, YouTube video or Spotify page. Filter on Twitch, YouTube or Spotify.
+- **Live**: Twitch channels and YouTube streams that are live right now get a red **Live** badge, and Twitch cards show a recent frame of the stream and "Live now" or "Offline". The **Live** filter shows only who's live. Checked when you open the popup (at most every 3 minutes), without API keys or an account.
 - **Reorder** by dragging cards. **Remove** with the × on a card; it asks first.
 - **Now playing**: while a favourite plays, a bar at the top of the popup shows it, with **Show tab** and **Stop**, its card gets a purple Playing badge, and the play triangle in the toolbar icon turns into three dancing bars, standing still while the tab is silent (hover it to see what's playing). Starting another favourite closes the previous one (only one Picture-in-Picture window can be open).
 - **Spotify**: add tracks, playlists, albums, artists, podcasts and episodes from open.spotify.com. Each card shows its title and cover (from Spotify's link preview) and a label saying what it is (Track, Playlist, Album, Artist, Podcast, Episode). Clicking one opens it in Spotify's own **Miniplayer**, a small always-on-top window; it plays with your Spotify account in that tab (you need to be logged in to Spotify in this browser). If Spotify doesn't offer its Miniplayer, QuickWatchPiP opens its own mini player with the title, cover, play/pause and previous/next, which press Spotify's buttons.
@@ -16,7 +16,7 @@ QuickWatchPiP is not affiliated with or endorsed by YouTube, Google, Twitch or S
 ## Screenshots
 
 <p>
-  <img src="store/screenshot-1-live.png" width="49%" alt="The popup: who's live, and what's playing">
+  <img src="store/screenshot-1-popup.png" width="49%" alt="The popup: your favourites, who's live and what's playing">
   <img src="store/screenshot-2-pip.png" width="49%" alt="A stream floating in Picture-in-Picture over your work">
   <img src="store/screenshot-3-spotify.png" width="49%" alt="Spotify playlists, tracks and episodes, and the mini player">
   <img src="store/screenshot-4-dark.png" width="49%" alt="All favourites, dark theme">
