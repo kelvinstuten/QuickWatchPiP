@@ -1,6 +1,6 @@
 # Chrome Web Store listing
 
-Step by step through the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole), with the texts to copy-paste. The dashboard's tabs come in this order: Package, Store listing, Privacy, Distribution, Test instructions.
+Step by step through the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole), with the texts to copy-paste. The dashboard's tabs come in this order: Package, Store listing, Privacy, Distribution, Test instructions. After publishing, section 7 has a launch post.
 
 ## 0. Before you start
 
@@ -9,23 +9,25 @@ Step by step through the [Chrome Web Store Developer Dashboard](https://chrome.g
 - **Zip:** `dist/QuickWatchPiP-<version>.zip` holds only the extension files. Make it again after every change (and raise `version` in `manifest.json` for an update):
 
 ```bash
-rm -f dist/QuickWatchPiP-0.4.0.zip && zip -X -r dist/QuickWatchPiP-0.4.0.zip manifest.json background.js pip.js popup.html popup.css popup.js video.js icons -x '*.DS_Store'
+rm -f dist/QuickWatchPiP-0.5.0.zip && zip -X -r dist/QuickWatchPiP-0.5.0.zip manifest.json background.js live.js pip.js popup.html popup.css popup.js video.js icons -x '*.DS_Store'
 ```
 
 ## 1. Package
 
-Click **New item** and upload `dist/QuickWatchPiP-0.4.0.zip`. Name, summary, version and icon are read from `manifest.json`.
+Click **New item** and upload `dist/QuickWatchPiP-0.5.0.zip`. Name, summary, version and icon are read from `manifest.json`.
 
 ## 2. Store listing
 
-**Title:** QuickWatchPiP (from `manifest.json`)
+**Title** (from `manifest.json`, max. 75 characters): QuickWatchPiP – Picture-in-Picture for your favourite streams
 
-**Summary** (from `manifest.json`): Your favourite streams, videos and music in Picture-in-Picture with one click: Twitch, YouTube and Spotify, and see who's live.
+No other brands' names in the title: Google can reject that as misleading. They're fine in the description.
+
+**Summary** (from `manifest.json`, max. 132 characters): Watch streams, videos and music in a floating window while you work, and know when they go live. No account, no tracking.
 
 **Description:**
 
 ```
-QuickWatchPiP keeps your favourite Twitch streams, YouTube videos and Spotify music one click away. Pick one and it floats in Picture-in-Picture, on top of everything, so you can keep watching or listening while you work, browse or game.
+Keep watching while you work. QuickWatchPiP floats your favourite Twitch streams, YouTube videos and Spotify music on top of everything, one click from your toolbar. And when one of your streamers goes live, a number on the icon tells you, so you don't need to keep tabs open to check.
 
 HOW IT WORKS
 • Add a favourite by pasting a link, or add the Twitch channel, YouTube video or Spotify page you're on
@@ -36,13 +38,14 @@ FEATURES
 • Twitch channels and videos, YouTube videos and livestreams
 • Spotify tracks, playlists, albums, artists, podcasts and episodes, with their cover and a label saying which it is
 • See who's live: a red Live badge on Twitch and YouTube streams that are live right now, and a Live filter
+• A red number on the icon when your streams go live, until you open the popup
 • Filter on Twitch, YouTube or Spotify
 • Now playing: the icon's play button turns into dancing bars while something plays; see what, jump to its tab or stop it
 • Drag to reorder; removing asks first
 • Light and dark theme, following your system
 
 PRIVACY
-No account and no server. Your favourites stay in your own browser. QuickWatchPiP doesn't collect, sell or send any data.
+Browser tools that run on your device. No account. No server. No tracking. Your favourites stay in your own browser, and nothing is sent to the developer. QuickWatchPiP doesn't collect, sell or share any data.
 
 Works in Chrome, Brave, Edge and other Chromium-based browsers.
 
@@ -77,7 +80,13 @@ Keeps a list of the user's favourite Twitch streams, YouTube videos and Spotify 
 **Permission justification — storage:**
 
 ```
-Stores the user's favourites locally in the browser, remembers for a few minutes which of them are live, and remembers which favourite is playing until its tab closes.
+Stores the user's favourites locally in the browser, remembers which of them are live (and which went live since the user last opened the popup), and remembers which favourite is playing until its tab closes.
+```
+
+**Permission justification — alarms:**
+
+```
+Every 5 minutes, checks whether any of the user's favourite Twitch and YouTube streams went live, to show their number on the toolbar icon until the user opens the popup.
 ```
 
 **Permission justification — scripting:**
@@ -122,3 +131,39 @@ Spotify favourites (paste an open.spotify.com link) need a Spotify login in the 
 ## 6. Submit
 
 Click **Submit for review**. Leave "publish automatically after review" on, or turn it off to publish by hand once it's approved. The first review usually takes from a few days to a few weeks; host permissions add to the review time. Questions from the review team arrive at the contact email.
+
+## 7. After publishing: one launch post
+
+Post once per community, with the story of why you built it; no repeated posts. Read each community's rules on self-promotion first (some allow it only in a weekly thread). Good fits: r/SideProject, r/chrome_extensions, r/Twitch, Tweakers forum (Software). Add a 10-second GIF: open the popup, click a card, the window pops out.
+
+**English (Reddit):**
+
+```
+Title: I built a browser extension that floats your favourite streams on top of your work, and tells you when they go live
+
+I kept a Twitch stream open in a tab while working and constantly switched back to it. Browsers can already do Picture-in-Picture, but getting there takes too many clicks.
+
+So I made QuickWatchPiP: a list of your favourite Twitch channels, YouTube videos and Spotify playlists in your toolbar. Click one and it floats in Picture-in-Picture while you stay where you were. A small red number shows when someone you follow goes live.
+
+It runs entirely in your browser: no account, no server, no tracking. Free and open source:
+<Chrome Web Store link>
+https://github.com/kelvinstuten/QuickWatchPiP
+
+I'd love feedback on what's missing.
+```
+
+**Nederlands (Tweakers):**
+
+```
+Titel: QuickWatchPiP: je favoriete streams zwevend boven je werk, en een seintje als ze live gaan
+
+Ik had tijdens het werken altijd een Twitch-stream open in een tab en wisselde daar steeds naartoe. Browsers kunnen al Picture-in-Picture, maar daar kom je pas na te veel klikken.
+
+Daarom heb ik QuickWatchPiP gemaakt: een lijstje met je favoriete Twitch-kanalen, YouTube-video's en Spotify-afspeellijsten onder je extensieknop. Eén klik en het zweeft in Picture-in-Picture, terwijl jij blijft waar je was. Een rood nummertje laat zien wanneer iemand die je volgt live gaat.
+
+Browsertools die lokaal draaien. Geen account. Geen server. Geen tracking. Gratis en open source:
+<Chrome Web Store-link>
+https://github.com/kelvinstuten/QuickWatchPiP
+
+Ik hoor graag wat jullie missen.
+```

@@ -2,13 +2,16 @@
 
 ![QuickWatchPiP](store/promo-marquee-1400x560.png)
 
-Your favourite Twitch streams, YouTube videos and Spotify music, one click away in Picture-in-Picture, so you can keep watching or listening while you work. It also shows which of your streams are live. Everything runs and is stored in your own browser: no server, no account. Works in Chrome, Edge and Brave.
+**Browser tools that run on your device. No account. No server. No tracking.**
+
+Keep watching while you work. QuickWatchPiP floats your favourite Twitch streams, YouTube videos and Spotify music on top of everything, one click from your toolbar. And when one of your streamers goes live, a number on the icon tells you, so you don't need to keep tabs open to check. Everything runs and is stored in your own browser, and nothing is sent to the developer. Works in Chrome, Edge and Brave.
 
 QuickWatchPiP is not affiliated with or endorsed by YouTube, Google, Twitch or Spotify.
 
 - **Click the icon**: the popup with your favourites as cards. **Click a card** and it opens in Picture-in-Picture, while you stay on the tab you were on.
 - **Add** a favourite by pasting a link, or from the **On this tab** card when you're on a Twitch channel, YouTube video or Spotify page. Filter on Twitch, YouTube or Spotify.
-- **Live**: Twitch channels and YouTube streams that are live right now get a red **Live** badge, and Twitch cards show a recent frame of the stream and "Live now" or "Offline". The **Live** filter shows only who's live. Checked when you open the popup (at most every 3 minutes), without API keys or an account.
+- **Live**: Twitch channels and YouTube streams that are live right now get a red **Live** badge, and Twitch cards show a recent frame of the stream and "Live now" or "Offline". The **Live** filter shows only who's live. Checked when you open the popup, without API keys or an account.
+- **Went live**: every 5 minutes the extension checks your streams in the background. When one goes live, a red number on the toolbar icon says how many went live (hover it to see who). Opening the popup clears it, until the next one goes live. Ordinary YouTube videos, which can't go live, are only checked once.
 - **Reorder** by dragging cards. **Remove** with the × on a card; it asks first.
 - **Now playing**: while a favourite plays, a bar at the top of the popup shows it, with **Show tab** and **Stop**, its card gets a purple Playing badge, and the play triangle in the toolbar icon turns into three dancing bars, standing still while the tab is silent (hover it to see what's playing). Starting another favourite closes the previous one (only one Picture-in-Picture window can be open).
 - **Spotify**: add tracks, playlists, albums, artists, podcasts and episodes from open.spotify.com. Each card shows its title and cover (from Spotify's link preview) and a label saying what it is (Track, Playlist, Album, Artist, Podcast, Episode). Clicking one opens it in Spotify's own **Miniplayer**, a small always-on-top window; it plays with your Spotify account in that tab (you need to be logged in to Spotify in this browser). If Spotify doesn't offer its Miniplayer, QuickWatchPiP opens its own mini player with the title, cover, play/pause and previous/next, which press Spotify's buttons.
@@ -47,16 +50,17 @@ Closing the Picture-in-Picture window closes that tab too; "back to tab" keeps i
 ## Your data
 
 - Your favourites are stored in this browser only (`chrome.storage.local`). **Removing the extension deletes them.**
-- Live status is cached for 3 minutes in the browser session.
+- Live status is cached for 3 minutes in the browser session; who's live and who went live since you opened the popup is kept with your favourites.
 
 ## Code
 
 ```
-manifest.json   permissions: storage, scripting; hosts: youtube.com, twitch.tv, Twitch preview images, open.spotify.com
-background.js   the service worker: switches back to your tab once Picture-in-Picture is on, keeps "Now playing", closes the stream's tab when it ends
+manifest.json   permissions: storage, scripting, alarms; hosts: youtube.com, twitch.tv, Twitch preview images, open.spotify.com
+background.js   the service worker: switches back to your tab once Picture-in-Picture is on, keeps "Now playing", closes the stream's tab when it ends, checks every 5 minutes who went live and shows the number on the icon
 popup.html      the popup (markup)
 popup.css       its styles, light and dark following the system
 popup.js        favourites (add, remove, reorder, filter), live status and starting a stream
+live.js         live status (shared by popup and service worker) and who went live since you last looked
 pip.js          injected into the stream's tab: finds the video and starts Picture-in-Picture, or Spotify's Miniplayer or our own mini player
 video.js        plain logic without chrome.* calls, tested in node: recognises YouTube/Twitch/Spotify links
 icons/          logo.svg is the logo (icon-48/128.png); toolbar.svg, with a bigger pop-out window that reads at 16 px, gives icon-16/32.png
@@ -74,6 +78,14 @@ node --test test/*.test.js
 
 They cover which links are recognised (YouTube watch/short/live/youtu.be, Twitch channels and videos, Spotify tracks, playlists, albums, artists, podcasts and episodes), and which are refused (Apple Podcasts, SoundCloud, YouTube playlists, Spotify search and profile pages).
 
+## More tools
+
+Also by Kelvin, made the same way: they run in your own browser, with no account, no server and no tracking.
+
+- [**Auto Tab Groups**](https://github.com/kelvinstuten/AutoTabGroups): no more 40-tab chaos. Your tabs sort themselves into groups by site.
+- [**PriceWatchy**](https://github.com/kelvinstuten/PriceWatchy): know when the products you want get cheaper, in any webshop.
+
 ## Not done yet
 
 - Picture-in-Picture starting is untested on slow connections; see the ⧉ Pop out fallback above.
+- An "Also by Kelvin: Auto Tab Groups · PriceWatchy" line at the bottom of the popup, once all three have a Chrome Web Store link.

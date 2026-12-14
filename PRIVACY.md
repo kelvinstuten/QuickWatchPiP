@@ -6,13 +6,14 @@ QuickWatchPiP doesn't collect, sell or share any data. It has no server and no a
 
 - Your favourites (link, title, channel or artist name and, for Spotify, the cover image link) are stored in your own browser, with the browser's extension storage.
 - Whether a favourite is live is remembered for 3 minutes, and which favourite is playing until you close it, in the browser's session storage.
+- Which favourites are live, and which went live since you last opened the popup (the number on the icon), is stored with your favourites.
 - Removing the extension deletes this data.
 
 ## What the extension reads
 
 - When the popup is open, it reads the address and title of the tab you're on, only to offer adding it when it's a YouTube video, Twitch channel or Spotify page.
 - When you click a favourite, it opens that page in a new tab and runs a small script there to start Picture-in-Picture.
-- To show who's live, your browser downloads the YouTube page of each YouTube favourite and the preview image of each Twitch channel, in the same way as when you visit them yourself.
+- To show who's live, your browser downloads the YouTube page of each YouTube favourite and the preview image of each Twitch channel, in the same way as when you visit them yourself. It does this when you open the popup, and every 5 minutes in the background to see who went live. YouTube videos that can't go live are only checked once per browser session.
 - When you add a YouTube video, its title and channel name are fetched from YouTube.
 - When you add a Spotify link, its title and cover are fetched from Spotify's public link-preview service (open.spotify.com/oembed). Playing it uses your own Spotify login in that tab, as when you open Spotify yourself.
 

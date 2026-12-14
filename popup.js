@@ -1,5 +1,6 @@
 import { parseVideo, cleanTitle } from './video.js';
 import { enterPictureInPicture } from './pip.js';
+import { canBeLive, checkLive, recordLive } from './live.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('add');
@@ -12,7 +13,6 @@ const suggest = $('suggest');
 // inherits it, so the stream tab gets until then to finish loading.
 const ACTIVATION_BUDGET_MS = 4000;
 const KIND_LABEL = { youtube: 'YouTube', twitch: 'Twitch', spotify: 'Spotify' };
-const LIVE_CACHE_MS = 3 * 60 * 1000;
 
 /** @type {{ url: string, title: string, author?: string }[]} */
 let { favorites } = await chrome.storage.local.get({ favorites: [] });
@@ -165,7 +165,7 @@ async function add(url, fallbackTitle) {
   input.value = '';
   const details = await fetchDetails(video);
   await save([{ url: video.url, title: details.title ?? fallbackTitle ?? video.name, author: details.author, thumb: details.thumb }, ...favorites]);
-  refreshLive([video.url]);
+  refreshLive();
 }
 
 // Title, channel/artist and (for Spotify) cover, from the sites' public oEmbed
@@ -216,42 +216,15 @@ async function remove(url) {
 
 // ---------- Live status ----------
 
-// No official APIs (they need keys), so:
-// - Twitch redirects the preview of an offline channel to a "404_preview" image.
-// - A YouTube watch page of a running stream contains "isLiveNow":true.
-async function isLive(video) {
-  if (video.kind === 'twitch') {
-    const response = await fetch(video.thumb, { method: 'HEAD' });
-    return !response.url.includes('404_preview');
-  }
-  // With your cookies, so EU visitors get the page instead of the consent screen.
-  const response = await fetch(video.url, { credentials: 'include' });
-  return (await response.text()).includes('"isLiveNow":true');
-}
-
-const canBeLive = (video) => video.kind === 'youtube' || video.channel;
-
-// Checks favourites in parallel; results are cached for a few minutes because
-// YouTube pages are large.
-async function refreshLive(urls) {
-  const { liveCache = {} } = await chrome.storage.session.get('liveCache');
-  await Promise.all(urls.map(async (url) => {
-    const video = parseVideo(url);
-    if (!canBeLive(video)) return;
-    const cached = liveCache[url];
-    if (cached && Date.now() - cached.at < LIVE_CACHE_MS) {
-      live.set(url, cached.live);
-    } else {
-      try {
-        live.set(url, await isLive(video));
-        liveCache[url] = { live: live.get(url), at: Date.now() };
-      } catch {
-        return; // unknown: leave the card as is
-      }
-    }
+// Checks all favourites that can be live and updates the cards as results come in.
+// The popup is open, so whoever is live now counts as seen (no number on the icon).
+async function refreshLive() {
+  const urls = favorites.map((f) => f.url).filter((url) => canBeLive(parseVideo(url)));
+  const results = await checkLive(urls, (url, isLive) => {
+    live.set(url, isLive);
     render();
-  }));
-  await chrome.storage.session.set({ liveCache });
+  });
+  await recordLive(urls, results, true);
 }
 
 // ---------- Watching ----------
@@ -310,5 +283,9 @@ chrome.storage.session.onChanged.addListener((changes) => {
 
 render();
 input.focus();
-refreshLive(favorites.map((f) => f.url));
+// Opening the popup clears the number of streams that went live (see background.js),
+// right away rather than after the live check.
+const { liveAlerts } = await chrome.storage.local.get('liveAlerts');
+if (liveAlerts?.fresh.length) await chrome.storage.local.set({ liveAlerts: { ...liveAlerts, fresh: [] } });
+refreshLive();
 backfillCovers();

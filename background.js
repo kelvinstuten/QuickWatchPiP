@@ -1,5 +1,8 @@
-// Messages from the script pip.js injects into a stream tab, and "Now playing":
+// Messages from the script pip.js injects into a stream tab, "Now playing", and
+// the number on the icon of favourites that went live.
 // chrome.storage.session holds { nowPlaying: { url, tabId } } while a stream's tab is open.
+import { parseVideo } from './video.js';
+import { canBeLive, checkLive, recordLive } from './live.js';
 
 chrome.runtime.onMessage.addListener((message, sender) => {
   if (!sender.tab) return;
@@ -28,19 +31,12 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
 });
 
 // While something plays: the play triangle in the toolbar icon becomes three dancing
-// bars (still while the tab is silent), and the tooltip says what's playing.
+// bars (still while the tab is silent). The tooltip is set by showStatus() below.
 const ICON_PATHS = { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png' };
 const FRAME_MS = 120; // Each setIcon call also keeps this service worker awake while it plays.
 let animation = null;
 
 async function showIndicator(nowPlaying) {
-  let title = 'QuickWatchPiP';
-  if (nowPlaying) {
-    const { favorites = [] } = await chrome.storage.local.get('favorites');
-    title += ` – playing: ${favorites.find((f) => f.url === nowPlaying.url)?.title ?? nowPlaying.url}`;
-  }
-  await chrome.action.setTitle({ title });
-
   clearInterval(animation);
   animation = null;
   if (!nowPlaying) return chrome.action.setIcon({ path: ICON_PATHS });
@@ -105,8 +101,50 @@ function drawBars(size, frame) {
 }
 
 chrome.storage.session.onChanged.addListener((changes) => {
-  if (changes.nowPlaying) showIndicator(changes.nowPlaying.newValue).catch(console.error);
+  if (!changes.nowPlaying) return;
+  showIndicator(changes.nowPlaying.newValue).catch(console.error);
+  showStatus().catch(console.error);
 });
 
 // The service worker restarted while something plays: pick the animation back up.
 chrome.storage.session.get('nowPlaying').then(({ nowPlaying }) => nowPlaying && showIndicator(nowPlaying)).catch(console.error);
+
+// ---------- Went live ----------
+
+// Every few minutes: which favourites went live? Their number shows on the icon
+// until you open the popup (popup.js clears it).
+const CHECK_EVERY_MINUTES = 5;
+
+async function checkForNewLive() {
+  const { favorites = [] } = await chrome.storage.local.get('favorites');
+  const urls = favorites.map((f) => f.url).filter((url) => canBeLive(parseVideo(url)));
+  await recordLive(urls, await checkLive(urls), false);
+}
+
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === 'live') checkForNewLive().catch(console.error);
+});
+// Alarms can be cleared when the browser restarts: make sure it's there.
+chrome.alarms.get('live').then((alarm) => alarm || chrome.alarms.create('live', { delayInMinutes: 1, periodInMinutes: CHECK_EVERY_MINUTES }));
+
+// The red number on the icon, and a tooltip saying what's playing and who went live.
+async function showStatus() {
+  const [{ favorites = [], liveAlerts }, { nowPlaying }] = await Promise.all([
+    chrome.storage.local.get(['favorites', 'liveAlerts']),
+    chrome.storage.session.get('nowPlaying'),
+  ]);
+  const titleOf = (url) => favorites.find((f) => f.url === url)?.title;
+  const fresh = (liveAlerts?.fresh ?? []).map(titleOf).filter(Boolean); // only current favourites
+  await chrome.action.setBadgeBackgroundColor({ color: '#E5304F' });
+  await chrome.action.setBadgeTextColor({ color: '#FFFFFF' });
+  await chrome.action.setBadgeText({ text: fresh.length ? String(fresh.length) : '' });
+  let title = 'QuickWatchPiP';
+  if (nowPlaying) title += ` – playing: ${titleOf(nowPlaying.url) ?? nowPlaying.url}`;
+  if (fresh.length) title += `\nWent live: ${fresh.join(', ')}`;
+  await chrome.action.setTitle({ title });
+}
+
+chrome.storage.local.onChanged.addListener((changes) => {
+  if (changes.liveAlerts || changes.favorites) showStatus().catch(console.error);
+});
+showStatus().catch(console.error); // the badge doesn't survive a browser restart
