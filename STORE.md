@@ -44,8 +44,8 @@ FEATURES
 • Drag to reorder; removing asks first
 • Light and dark theme, following your system
 
-PRIVACY
-Browser tools that run on your device. No account. No server. No tracking. Your favourites stay in your own browser, and nothing is sent to the developer. QuickWatchPiP doesn't collect, sell or share any data.
+LOCAL BY DESIGN
+No account. No server. No tracking. Your favourites stay in your own browser, and nothing is sent to the developer. QuickWatchPiP doesn't collect, sell or share any data.
 
 Works in Chrome, Brave, Edge and other Chromium-based browsers.
 
@@ -145,7 +145,7 @@ I kept a Twitch stream open in a tab while working and constantly switched back 
 
 So I made QuickWatchPiP: a list of your favourite Twitch channels, YouTube videos and Spotify playlists in your toolbar. Click one and it floats in Picture-in-Picture while you stay where you were. A small red number shows when someone you follow goes live.
 
-It runs entirely in your browser: no account, no server, no tracking. Free and open source:
+It runs entirely in your browser: no account, no server, no tracking. Free, and the source is on GitHub:
 <Chrome Web Store link>
 https://github.com/kelvinstuten/QuickWatchPiP
 
@@ -161,7 +161,7 @@ Ik had tijdens het werken altijd een Twitch-stream open in een tab en wisselde d
 
 Daarom heb ik QuickWatchPiP gemaakt: een lijstje met je favoriete Twitch-kanalen, YouTube-video's en Spotify-afspeellijsten onder je extensieknop. Eén klik en het zweeft in Picture-in-Picture, terwijl jij blijft waar je was. Een rood nummertje laat zien wanneer iemand die je volgt live gaat.
 
-Browsertools die lokaal draaien. Geen account. Geen server. Geen tracking. Gratis en open source:
+Browsertools die lokaal draaien. Geen account. Geen server. Geen tracking. Gratis, en de broncode staat op GitHub:
 <Chrome Web Store-link>
 https://github.com/kelvinstuten/QuickWatchPiP
 

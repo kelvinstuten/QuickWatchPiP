@@ -66,6 +66,7 @@ video.js        plain logic without chrome.* calls, tested in node: recognises Y
 icons/          logo.svg is the logo (icon-48/128.png); toolbar.svg, with a bigger pop-out window that reads at 16 px, gives icon-16/32.png
 store/          Chrome Web Store screenshots and promo tiles
 test/           node --test test/*.test.js
+LICENSE         source-available, all rights reserved; contributions through pull requests
 ```
 
 Live status uses no API keys: Twitch redirects the preview image of an offline channel to a placeholder, and the YouTube page of a running stream says `"isLiveNow":true`. Either can stop working if Twitch or YouTube change that.
@@ -89,3 +90,7 @@ Also by Kelvin, made the same way: they run in your own browser, with no account
 
 - Picture-in-Picture starting is untested on slow connections; see the ⧉ Pop out fallback above.
 - An "Also by Kelvin: Auto Tab Groups · PriceWatchy" line at the bottom of the popup, once all three have a Chrome Web Store link.
+
+## License
+
+Source-available, all rights reserved. You can use QuickWatchPiP and contribute through pull requests; you can't reuse or redistribute its code. See [LICENSE](LICENSE).
