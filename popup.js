@@ -1,6 +1,7 @@
 import { parseVideo, cleanTitle } from './video.js';
 import { enterPictureInPicture } from './pip.js';
 import { canBeLive, checkLive, recordLive } from './live.js';
+import { loadFavorites, saveFavorites, onFavoritesChanged } from './favorites.js';
 
 const $ = (id) => document.getElementById(id);
 const form = $('add');
@@ -14,8 +15,7 @@ const suggest = $('suggest');
 const ACTIVATION_BUDGET_MS = 4000;
 const KIND_LABEL = { youtube: 'YouTube', twitch: 'Twitch', spotify: 'Spotify' };
 
-/** @type {{ url: string, title: string, author?: string }[]} */
-let { favorites } = await chrome.storage.local.get({ favorites: [] });
+let favorites = await loadFavorites();
 const [currentTab] = await chrome.tabs.query({ active: true, currentWindow: true });
 let filter = 'all';
 let dragged = null;
@@ -29,7 +29,7 @@ const live = new Map(); // URL -> is live (only for videos/channels that can be 
     .filter((f) => parseVideo(f.url))
     .map((f) => ({ ...f, url: parseVideo(f.url).url }))
     .filter((f) => !seen.has(f.url) && seen.add(f.url));
-  if (JSON.stringify(tidy) !== JSON.stringify(favorites)) await chrome.storage.local.set({ favorites: (favorites = tidy) });
+  if (JSON.stringify(tidy) !== JSON.stringify(favorites)) await saveFavorites((favorites = tidy));
   chrome.storage.local.remove('labs');
 }
 
@@ -48,6 +48,7 @@ function render() {
   grid.replaceChildren(...shown.map(renderCard));
   $('count').textContent = `${favorites.length} favourite${favorites.length === 1 ? '' : 's'}`;
   $('empty').hidden = favorites.length > 0;
+  $('copy-links').hidden = favorites.length === 0;
   $('filters').hidden = favorites.length === 0;
   $('none').hidden = shown.length > 0 || favorites.length === 0;
   $('none').textContent = filter === 'live' ? 'Nobody is live right now.' : `No ${KIND_LABEL[filter]} favourites yet.`;
@@ -145,7 +146,18 @@ const isSaved = (url) => favorites.some((f) => f.url === url);
 async function save(next) {
   favorites = next;
   render();
-  await chrome.storage.local.set({ favorites });
+  try {
+    await saveFavorites(favorites);
+  } catch (error) {
+    // Usually the browser's sync limit (about 100 KB in all).
+    say(/quota/i.test(String(error)) ? 'Too many favourites to save: remove a few first.' : String(error.message ?? error));
+  }
+}
+
+/** A message under the add field: an error (red), or with ok a plain note. */
+function say(text, ok = false) {
+  status.textContent = text;
+  status.classList.toggle('ok', ok);
 }
 
 function move(fromUrl, toUrl) {
@@ -159,12 +171,27 @@ function move(fromUrl, toUrl) {
 
 async function add(url, fallbackTitle) {
   const video = parseVideo(url);
-  if (!video) return void (status.textContent = "That's not a YouTube, Twitch or Spotify link.");
-  if (isSaved(video.url)) return void (status.textContent = 'That one is already in your favourites.');
-  status.textContent = '';
+  if (!video) return void say("That's not a YouTube, Twitch or Spotify link.");
+  if (isSaved(video.url)) return void say('That one is already in your favourites.');
+  say('');
   input.value = '';
   const details = await fetchDetails(video);
   await save([{ url: video.url, title: details.title ?? fallbackTitle ?? video.name, author: details.author, thumb: details.thumb }, ...favorites]);
+  refreshLive();
+}
+
+// Several links at once, e.g. pasted from "Copy all links" in another browser.
+// Added in the order they were pasted; links already saved or not supported are skipped.
+async function addMany(links) {
+  const videos = [...new Map(links.map(parseVideo).filter((v) => v && !isSaved(v.url)).map((v) => [v.url, v])).values()];
+  const skipped = links.length - videos.length;
+  if (!videos.length) return void say('Nothing to add: those links are already in your favourites, or not YouTube, Twitch or Spotify links.');
+  input.value = '';
+  say(`Adding ${videos.length} favourites…`, true);
+  const details = await Promise.all(videos.map(fetchDetails));
+  const added = videos.map((video, i) => ({ url: video.url, title: details[i].title ?? video.name, author: details[i].author, thumb: details[i].thumb }));
+  await save([...added, ...favorites.filter((f) => !added.some((a) => a.url === f.url))]);
+  say(`Added ${added.length} favourite${added.length === 1 ? '' : 's'}${skipped ? `; skipped ${skipped} (already saved or not supported)` : ''}.`, true);
   refreshLive();
 }
 
@@ -260,9 +287,32 @@ function loaded(tabId, deadline) {
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  add(input.value);
+  const links = input.value.trim().split(/\s+/);
+  if (links.length > 1) addMany(links);
+  else add(input.value);
 });
-input.addEventListener('input', () => { status.textContent = ''; });
+input.addEventListener('input', () => say(''));
+// Pasting several links (one per line) adds them all: a text field would glue the lines together.
+input.addEventListener('paste', (event) => {
+  const links = event.clipboardData.getData('text').trim().split(/\s+/);
+  if (links.length < 2) return;
+  event.preventDefault();
+  addMany(links);
+});
+// To move favourites to another browser (or keep a copy): their links, one per line.
+$('copy-links').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(favorites.map((f) => f.url).join('\n'));
+    say(`Copied ${favorites.length} links. Paste them into QuickWatchPiP in another browser to add them all.`, true);
+  } catch {
+    say("Couldn't copy to the clipboard.");
+  }
+});
+// Changed elsewhere: synced from another computer (or saved by this popup itself).
+onFavoritesChanged((next) => {
+  favorites = next;
+  render();
+});
 $('add-tab').addEventListener('click', () => add(currentTab.url, cleanTitle(currentTab.title)));
 $('filters').addEventListener('click', (event) => {
   const button = event.target.closest('button');

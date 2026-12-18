@@ -54,6 +54,7 @@ input[type=text]:focus { outline: 2px solid var(--accent); outline-offset: -1px;
 input::placeholder { color: var(--muted); }
 .status { margin: 8px 2px 0; color: var(--live); font-size: 13px; }
 .status:empty { display: none; }
+.status.ok { color: var(--muted); }
 
 /* ----- "On this tab" ----- */
 .suggest { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 10px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); border-radius: var(--radius); }
@@ -119,5 +120,9 @@ input::placeholder { color: var(--muted); }
 .empty-icon { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-bottom: 8px; border-radius: 12px; background: var(--accent-soft); color: var(--accent); }
 .empty h2 { margin: 0 0 4px; color: var(--text); font-size: 15px; }
 .empty p { margin: 0 auto; max-width: 340px; font-size: 13px; }
+
+/* ----- Footer: sync note and Copy all links ----- */
+.tools { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12px; }
+.tools button { flex: none; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

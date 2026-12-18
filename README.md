@@ -13,6 +13,7 @@ QuickWatchPiP is not affiliated with or endorsed by YouTube, Google, Twitch or S
 - **Live**: Twitch channels and YouTube streams that are live right now get a red **Live** badge, and Twitch cards show a recent frame of the stream and "Live now" or "Offline". The **Live** filter shows only who's live. Checked when you open the popup, without API keys or an account.
 - **Went live**: every 5 minutes the extension checks your streams in the background. When one goes live, a red number on the toolbar icon says how many went live (hover it to see who). Opening the popup clears it, until the next one goes live. Ordinary YouTube videos, which can't go live, are only checked once.
 - **Reorder** by dragging cards. **Remove** with the × on a card; it asks first.
+- **On your other computers**: your favourites are kept in the browser's sync storage, so with the browser's sync on (e.g. Chrome or Edge signed in to the same account on two computers) they follow you. To move them to another browser, press **Copy all links** at the bottom of the popup and paste them into the add field of QuickWatchPiP there: several links at once are all added.
 - **Now playing**: while a favourite plays, a bar at the top of the popup shows it, with **Show tab** and **Stop**, its card gets a purple Playing badge, and the play triangle in the toolbar icon turns into three dancing bars, standing still while the tab is silent (hover it to see what's playing). Starting another favourite closes the previous one (only one Picture-in-Picture window can be open).
 - **Spotify**: add tracks, playlists, albums, artists, podcasts and episodes from open.spotify.com. Each card shows its title and cover (from Spotify's link preview) and a label saying what it is (Track, Playlist, Album, Artist, Podcast, Episode). Clicking one opens it in Spotify's own **Miniplayer**, a small always-on-top window; it plays with your Spotify account in that tab (you need to be logged in to Spotify in this browser). If Spotify doesn't offer its Miniplayer, QuickWatchPiP opens its own mini player with the title, cover, play/pause and previous/next, which press Spotify's buttons.
 
@@ -49,8 +50,8 @@ Closing the Picture-in-Picture window closes that tab too; "back to tab" keeps i
 
 ## Your data
 
-- Your favourites are stored in this browser only (`chrome.storage.local`). **Removing the extension deletes them.**
-- Live status is cached for 3 minutes in the browser session; who's live and who went live since you opened the popup is kept with your favourites.
+- Your favourites are stored in the browser's sync storage (`chrome.storage.sync`). With the browser's sync on, the browser keeps them in sync between your computers through your browser account; without it, they stay in this browser. **Removing the extension deletes them** from that browser, so use **Copy all links** if you want a copy. In Brave this depends on Brave Sync, which isn't confirmed to sync extension data: use Copy all links there.
+- Live status is cached for 3 minutes in the browser session; who's live and who went live since you opened the popup is kept in this browser only (`chrome.storage.local`).
 
 ## Code
 
@@ -61,6 +62,7 @@ popup.html      the popup (markup)
 popup.css       its styles, light and dark following the system
 popup.js        favourites (add, remove, reorder, filter), live status and starting a stream
 live.js         live status (shared by popup and service worker) and who went live since you last looked
+favorites.js    favourites in chrome.storage.sync: one item per favourite plus their order
 pip.js          injected into the stream's tab: finds the video and starts Picture-in-Picture, or Spotify's Miniplayer or our own mini player
 video.js        plain logic without chrome.* calls, tested in node: recognises YouTube/Twitch/Spotify links
 icons/          logo.svg is the logo (icon-48/128.png); toolbar.svg, with a bigger pop-out window that reads at 16 px, gives icon-16/32.png

@@ -9,12 +9,12 @@ Step by step through the [Chrome Web Store Developer Dashboard](https://chrome.g
 - **Zip:** `dist/QuickWatchPiP-<version>.zip` holds only the extension files. Make it again after every change (and raise `version` in `manifest.json` for an update):
 
 ```bash
-rm -f dist/QuickWatchPiP-0.5.0.zip && zip -X -r dist/QuickWatchPiP-0.5.0.zip manifest.json background.js live.js pip.js popup.html popup.css popup.js video.js icons -x '*.DS_Store'
+rm -f dist/QuickWatchPiP-0.6.0.zip && zip -X -r dist/QuickWatchPiP-0.6.0.zip manifest.json background.js favorites.js live.js pip.js popup.html popup.css popup.js video.js icons -x '*.DS_Store'
 ```
 
 ## 1. Package
 
-Click **New item** and upload `dist/QuickWatchPiP-0.5.0.zip`. Name, summary, version and icon are read from `manifest.json`.
+Click **New item** and upload `dist/QuickWatchPiP-0.6.0.zip`. Name, summary, version and icon are read from `manifest.json`.
 
 ## 2. Store listing
 
@@ -42,6 +42,7 @@ FEATURES
 • Filter on Twitch, YouTube or Spotify
 • Now playing: the icon's play button turns into dancing bars while something plays; see what, jump to its tab or stop it
 • Drag to reorder; removing asks first
+• Your favourites follow you to your other computers with your browser's sync, and Copy all links moves them to another browser
 • Light and dark theme, following your system
 
 LOCAL BY DESIGN
@@ -80,7 +81,7 @@ Keeps a list of the user's favourite Twitch streams, YouTube videos and Spotify 
 **Permission justification — storage:**
 
 ```
-Stores the user's favourites locally in the browser, remembers which of them are live (and which went live since the user last opened the popup), and remembers which favourite is playing until its tab closes.
+Stores the user's favourites in the browser's extension storage (in sync storage, so the browser's own sync can bring them to the user's other computers), remembers which of them are live (and which went live since the user last opened the popup), and remembers which favourite is playing until its tab closes.
 ```
 
 **Permission justification — alarms:**

@@ -3,6 +3,7 @@
 // chrome.storage.session holds { nowPlaying: { url, tabId } } while a stream's tab is open.
 import { parseVideo } from './video.js';
 import { canBeLive, checkLive, recordLive } from './live.js';
+import { loadFavorites, onFavoritesChanged } from './favorites.js';
 
 chrome.runtime.onMessage.addListener((message, sender) => {
   if (!sender.tab) return;
@@ -116,7 +117,7 @@ chrome.storage.session.get('nowPlaying').then(({ nowPlaying }) => nowPlaying && 
 const CHECK_EVERY_MINUTES = 5;
 
 async function checkForNewLive() {
-  const { favorites = [] } = await chrome.storage.local.get('favorites');
+  const favorites = await loadFavorites();
   const urls = favorites.map((f) => f.url).filter((url) => canBeLive(parseVideo(url)));
   await recordLive(urls, await checkLive(urls), false);
 }
@@ -129,8 +130,9 @@ chrome.alarms.get('live').then((alarm) => alarm || chrome.alarms.create('live', 
 
 // The red number on the icon, and a tooltip saying what's playing and who went live.
 async function showStatus() {
-  const [{ favorites = [], liveAlerts }, { nowPlaying }] = await Promise.all([
-    chrome.storage.local.get(['favorites', 'liveAlerts']),
+  const [favorites, { liveAlerts }, { nowPlaying }] = await Promise.all([
+    loadFavorites(),
+    chrome.storage.local.get('liveAlerts'),
     chrome.storage.session.get('nowPlaying'),
   ]);
   const titleOf = (url) => favorites.find((f) => f.url === url)?.title;
@@ -145,6 +147,7 @@ async function showStatus() {
 }
 
 chrome.storage.local.onChanged.addListener((changes) => {
-  if (changes.liveAlerts || changes.favorites) showStatus().catch(console.error);
+  if (changes.liveAlerts) showStatus().catch(console.error);
 });
+onFavoritesChanged(() => showStatus().catch(console.error));
 showStatus().catch(console.error); // the badge doesn't survive a browser restart

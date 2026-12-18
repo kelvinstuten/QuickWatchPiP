@@ -4,10 +4,11 @@ QuickWatchPiP doesn't collect, sell or share any data. It has no server and no a
 
 ## What is stored, and where
 
-- Your favourites (link, title, channel or artist name and, for Spotify, the cover image link) are stored in your own browser, with the browser's extension storage.
+- Your favourites (link, title, channel or artist name and, for Spotify, the cover image link) are stored in your browser's extension sync storage. If you turned on your browser's own sync (for example Chrome signed in to your Google account), your browser keeps them in sync between your computers through your browser account, as it does with your bookmarks. Without that, they stay in this browser. The developer never receives them.
 - Whether a favourite is live is remembered for 3 minutes, and which favourite is playing until you close it, in the browser's session storage.
-- Which favourites are live, and which went live since you last opened the popup (the number on the icon), is stored with your favourites.
-- Removing the extension deletes this data.
+- Which favourites are live, and which went live since you last opened the popup (the number on the icon), is stored in this browser only.
+- Removing the extension deletes this data from that browser.
+- **Copy all links** copies the links of your favourites to your clipboard, only when you press it.
 
 ## What the extension reads
 
