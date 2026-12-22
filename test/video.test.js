@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseVideo, cleanTitle } from '../video.js';
+import { parseVideo, cleanTitle, isOnSite } from '../video.js';
 
 const YT = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 
@@ -96,4 +96,13 @@ test('Spotify tracks, playlists, albums, artists, podcasts and episodes', () => 
   ]) {
     assert.equal(parseVideo(input), null, input);
   }
+});
+
+test('knows when the playing tab went to another site', () => {
+  const twitch = 'https://www.twitch.tv/alpha';
+  assert.equal(isOnSite(twitch, 'https://www.twitch.tv/bravo'), true);
+  assert.equal(isOnSite('https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'https://www.youtube.com/watch?v=jfKfPfyJRdk'), true);
+  assert.equal(isOnSite(twitch, 'https://www.youtube.com/'), false);
+  assert.equal(isOnSite(twitch, 'https://nottwitch.tv/'), false);
+  assert.equal(isOnSite(twitch, undefined), false);
 });

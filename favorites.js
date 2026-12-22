@@ -52,8 +52,12 @@ export async function loadFavorites() {
   const { favorites: old } = await chrome.storage.local.get('favorites');
   if (old) {
     const synced = fromItems(await chrome.storage.sync.get(null));
-    await saveFavorites([...synced, ...old.filter((f) => !synced.some((s) => s.url === f.url))]);
-    await chrome.storage.local.remove('favorites');
+    const all = [...synced, ...old.filter((f) => !synced.some((s) => s.url === f.url))];
+    try {
+      await saveFavorites(all);
+    } catch {
+      return all; // doesn't fit in sync storage: keep the local copy, and try again next time
+    }
   }
   return fromItems(await chrome.storage.sync.get(null));
 }
@@ -63,6 +67,7 @@ export async function saveFavorites(favorites) {
   const { set, remove } = diffItems(await chrome.storage.sync.get(null), toItems(favorites));
   if (Object.keys(set).length) await chrome.storage.sync.set(set);
   if (remove.length) await chrome.storage.sync.remove(remove);
+  await chrome.storage.local.remove('favorites'); // the list from before 0.6 is in sync now
 }
 
 /** Calls back with the new list when favourites change (here, or synced from another computer). */

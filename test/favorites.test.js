@@ -63,3 +63,10 @@ test('saving writes the list to sync', async () => {
   await saveFavorites([A]);
   assert.deepEqual(Object.keys(sync).sort(), ['order', keyOf(A.url)].sort());
 });
+
+test('favourites that do not fit in sync stay in local storage', async () => {
+  const { local } = fakeChrome({ favorites: [A, B] });
+  chrome.storage.sync.set = async () => { throw new Error('QUOTA_BYTES quota exceeded'); };
+  assert.deepEqual(await loadFavorites(), [A, B]);
+  assert.deepEqual(local.favorites, [A, B]);
+});

@@ -20,16 +20,18 @@ const [currentTab] = await chrome.tabs.query({ active: true, currentWindow: true
 let filter = 'all';
 let dragged = null;
 let confirming = null; // URL of the card asking "Remove?"
+let starting = null; // URL of the card you just clicked, until its tab shows
 const live = new Map(); // URL -> is live (only for videos/channels that can be live)
 // Favourites are stored by their canonical link. Older ones may be a shared link
-// (?si=…, /intl-nl/) or a page from the former Labs option: tidy those up once.
+// (?si=…, /intl-nl/): tidy those up once. Links this version doesn't know are kept (but not
+// shown): they may come from a newer version on another computer, and removing them here
+// would remove them there too.
 {
   const seen = new Set();
   const tidy = favorites
-    .filter((f) => parseVideo(f.url))
-    .map((f) => ({ ...f, url: parseVideo(f.url).url }))
+    .map((f) => ({ ...f, url: parseVideo(f.url)?.url ?? f.url }))
     .filter((f) => !seen.has(f.url) && seen.add(f.url));
-  if (JSON.stringify(tidy) !== JSON.stringify(favorites)) await saveFavorites((favorites = tidy));
+  if (JSON.stringify(tidy) !== JSON.stringify(favorites)) await saveFavorites((favorites = tidy)).catch(console.error);
   chrome.storage.local.remove('labs');
 }
 
@@ -42,15 +44,19 @@ if (nowPlaying && !(await chrome.tabs.get(nowPlaying.tabId).catch(() => null))) 
 const matches = (video, which) => which === 'all' || (which === 'live' ? live.get(video.url) === true : video.kind === which);
 
 function render() {
-  const videos = favorites.map((favorite) => ({ favorite, video: parseVideo(favorite.url) }));
+  const videos = favorites.map((favorite) => ({ favorite, video: parseVideo(favorite.url) })).filter(({ video }) => video);
   const shown = videos.filter(({ video }) => matches(video, filter));
 
+  // The cards are rebuilt: remember which button had the keyboard focus.
+  const focused = document.activeElement.closest('#grid .card') && document.activeElement;
+  const focusedUrl = focused?.closest('.card').dataset.url;
+
   grid.replaceChildren(...shown.map(renderCard));
-  $('count').textContent = `${favorites.length} favourite${favorites.length === 1 ? '' : 's'}`;
-  $('empty').hidden = favorites.length > 0;
-  $('copy-links').hidden = favorites.length === 0;
-  $('filters').hidden = favorites.length === 0;
-  $('none').hidden = shown.length > 0 || favorites.length === 0;
+  $('count').textContent = `${videos.length} favourite${videos.length === 1 ? '' : 's'}`;
+  $('empty').hidden = videos.length > 0;
+  $('copy-links').hidden = videos.length === 0;
+  $('filters').hidden = videos.length === 0;
+  $('none').hidden = shown.length > 0 || videos.length === 0;
   $('none').textContent = filter === 'live' ? 'Nobody is live right now.' : `No ${KIND_LABEL[filter]} favourites yet.`;
   for (const button of $('filters').children) {
     const which = button.dataset.filter;
@@ -59,11 +65,19 @@ function render() {
   }
   renderSuggestion();
   renderNowPlaying();
-  grid.querySelector('.confirm:not([hidden]) .danger')?.focus();
+  if (focused) {
+    const card = [...grid.children].find((c) => c.dataset.url === focusedUrl);
+    const button = card?.querySelector(`.${focused.className}`);
+    // Cancel is gone after cancelling: go to the card itself.
+    (button?.closest('[hidden]') ? card.querySelector('.watch') : button)?.focus({ preventScroll: true });
+  }
+  if (!focused?.matches('.cancel')) grid.querySelector('.confirm:not([hidden]) .danger')?.focus();
 }
 
 function renderCard({ favorite, video }) {
   const card = $('card').content.firstElementChild.cloneNode(true);
+  card.dataset.url = favorite.url;
+  card.classList.toggle('starting', starting === video.url);
   setThumb(card.querySelector('.thumb'), video, favorite);
   const badge = card.querySelector('.badge');
   badge.textContent = video.type ?? KIND_LABEL[video.kind];
@@ -113,7 +127,8 @@ function askToRemove(url) {
 }
 
 function metaFor(favorite, video) {
-  if (!video.channel) return favorite.author ?? (video.kind === 'twitch' ? 'Twitch video' : 'YouTube');
+  if (starting === video.url) return 'Starting…';
+  if (!video.channel) return favorite.author ?? (video.kind === 'twitch' ? 'Twitch video' : KIND_LABEL[video.kind]);
   if (!live.has(video.url)) return 'Twitch channel';
   return live.get(video.url) ? 'Live now' : 'Offline';
 }
@@ -143,14 +158,22 @@ function renderSuggestion() {
 
 const isSaved = (url) => favorites.some((f) => f.url === url);
 
+/** Shows and saves the list. When saving fails: says why, shows what is really stored, and returns false. */
 async function save(next) {
   favorites = next;
   render();
   try {
     await saveFavorites(favorites);
+    return true;
   } catch (error) {
-    // Usually the browser's sync limit (about 100 KB in all).
-    say(/quota/i.test(String(error)) ? 'Too many favourites to save: remove a few first.' : String(error.message ?? error));
+    // The browser's sync limits: 512 items and about 100 KB in all, 120 writes a minute.
+    const reason = String(error.message ?? error);
+    say(/MAX_WRITE/.test(reason) ? 'Too many changes at once: try again in a minute.'
+      : /quota/i.test(reason) ? 'Not saved: there is no room for that many favourites (about 500 at most).'
+      : `Not saved: ${reason}`);
+    favorites = await loadFavorites();
+    render();
+    return false;
   }
 }
 
@@ -190,7 +213,7 @@ async function addMany(links) {
   say(`Adding ${videos.length} favourites…`, true);
   const details = await Promise.all(videos.map(fetchDetails));
   const added = videos.map((video, i) => ({ url: video.url, title: details[i].title ?? video.name, author: details[i].author, thumb: details[i].thumb }));
-  await save([...added, ...favorites.filter((f) => !added.some((a) => a.url === f.url))]);
+  if (!(await save([...added, ...favorites.filter((f) => !added.some((a) => a.url === f.url))]))) return;
   say(`Added ${added.length} favourite${added.length === 1 ? '' : 's'}${skipped ? `; skipped ${skipped} (already saved or not supported)` : ''}.`, true);
   refreshLive();
 }
@@ -228,7 +251,7 @@ function safeImage(src) {
 
 // Spotify favourites without a cover (added before covers were fetched): fill them in once.
 async function backfillCovers() {
-  const missing = favorites.filter((f) => parseVideo(f.url).kind === 'spotify' && !f.thumb);
+  const missing = favorites.filter((f) => parseVideo(f.url)?.kind === 'spotify' && !f.thumb);
   if (!missing.length) return;
   const details = new Map(await Promise.all(missing.map(async (f) => [f.url, await fetchDetails(parseVideo(f.url))])));
   await save(favorites.map((f) => {
@@ -261,6 +284,18 @@ async function refreshLive() {
 // (Chrome doesn't load media in unseen tabs). Once PiP is on, the background
 // worker switches back to the tab you came from.
 async function watch(url) {
+  if (starting) return; // a second click would open a second tab
+  starting = url;
+  render();
+  try {
+    await startWatching(url);
+  } finally {
+    starting = null;
+    render();
+  }
+}
+
+async function startWatching(url) {
   const deadline = Date.now() + ACTIVATION_BUDGET_MS;
   const tab = await chrome.tabs.create({ url, active: false });
   await loaded(tab.id, deadline);

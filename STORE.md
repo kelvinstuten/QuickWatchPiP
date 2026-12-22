@@ -9,12 +9,12 @@ Step by step through the [Chrome Web Store Developer Dashboard](https://chrome.g
 - **Zip:** `dist/QuickWatchPiP-<version>.zip` holds only the extension files. Make it again after every change (and raise `version` in `manifest.json` for an update):
 
 ```bash
-rm -f dist/QuickWatchPiP-0.6.0.zip && zip -X -r dist/QuickWatchPiP-0.6.0.zip manifest.json background.js favorites.js live.js pip.js popup.html popup.css popup.js video.js icons -x '*.DS_Store'
+rm -f dist/QuickWatchPiP-0.6.1.zip && zip -X -r dist/QuickWatchPiP-0.6.1.zip manifest.json background.js favorites.js live.js pip.js popup.html popup.css popup.js video.js icons -x '*.DS_Store'
 ```
 
 ## 1. Package
 
-Click **New item** and upload `dist/QuickWatchPiP-0.6.0.zip`. Name, summary, version and icon are read from `manifest.json`.
+Click **New item** and upload `dist/QuickWatchPiP-0.6.1.zip`. Name, summary, version and icon are read from `manifest.json`.
 
 ## 2. Store listing
 

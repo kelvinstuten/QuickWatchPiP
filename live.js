@@ -8,16 +8,31 @@ export const canBeLive = (video) => video?.kind === 'youtube' || video?.channel 
 
 // No official APIs (they need keys), so:
 // - Twitch redirects the preview of an offline channel to a "404_preview" image.
-// - A YouTube watch page of a running stream contains "isLiveNow":true. An ordinary
-//   video says "isLiveContent":false: it can never go live, so it isn't fetched again.
+// - YouTube says it in the watch page, see readYouTubePage().
+// Throws when the site doesn't give a real answer, so an outage never looks like "live" or "offline".
 async function fetchLive(video) {
   if (video.kind === 'twitch') {
     const response = await fetch(video.thumb, { method: 'HEAD' });
+    if (!response.ok) throw new Error(`Twitch answered ${response.status}`);
     return { live: !response.url.includes('404_preview') };
   }
   // With your cookies, so EU visitors get the page instead of the consent screen.
-  const html = await (await fetch(video.url, { credentials: 'include' })).text();
-  return { live: html.includes('"isLiveNow":true'), neverLive: html.includes('"isLiveContent":false') };
+  const response = await fetch(video.url, { credentials: 'include' });
+  if (!response.ok) throw new Error(`YouTube answered ${response.status}`);
+  return readYouTubePage(await response.text());
+}
+
+/**
+ * Live status from a YouTube watch page. `neverLive`: an ordinary video, a stream that
+ * has ended or a deleted video can't go live (again), so it isn't fetched again.
+ * @param {string} html
+ */
+export function readYouTubePage(html, now = Date.now()) {
+  if (html.includes('"isLiveNow":true')) return { live: true, neverLive: false };
+  if (html.includes('"playabilityStatus":{"status":"ERROR"')) return { live: false, neverLive: true };
+  if (!html.includes('"isLiveContent":')) throw new Error('Not a video page'); // e.g. a consent or "are you a robot" page
+  const ended = Date.parse(html.match(/"endTimestamp":"([^"]+)"/)?.[1]) <= now;
+  return { live: false, neverLive: ended || html.includes('"isLiveContent":false') };
 }
 
 /**

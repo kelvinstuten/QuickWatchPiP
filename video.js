@@ -73,6 +73,20 @@ export function parseVideo(input) {
   return null;
 }
 
+const SITES = { youtube: 'youtube.com', twitch: 'twitch.tv', spotify: 'spotify.com' };
+
+/**
+ * Is a tab still on the site of the favourite that plays in it? (Another page of that
+ * site counts: YouTube goes on to the next video by itself.)
+ * @param {string} favoriteUrl
+ * @param {string | undefined} tabUrl  undefined on sites the extension has no access to
+ */
+export function isOnSite(favoriteUrl, tabUrl) {
+  const site = SITES[parseVideo(favoriteUrl)?.kind];
+  const host = tabUrl && toUrl(tabUrl)?.hostname;
+  return Boolean(site && host) && (host === site || host.endsWith(`.${site}`));
+}
+
 /** Parses a pasted URL (scheme optional); only http(s). */
 function toUrl(input) {
   const text = input.trim();

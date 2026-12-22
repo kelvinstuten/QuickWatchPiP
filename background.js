@@ -1,7 +1,7 @@
 // Messages from the script pip.js injects into a stream tab, "Now playing", and
 // the number on the icon of favourites that went live.
 // chrome.storage.session holds { nowPlaying: { url, tabId } } while a stream's tab is open.
-import { parseVideo } from './video.js';
+import { parseVideo, isOnSite } from './video.js';
 import { canBeLive, checkLive, recordLive } from './live.js';
 import { loadFavorites, onFavoritesChanged } from './favorites.js';
 
@@ -20,8 +20,8 @@ async function onPipEntered({ url, returnTabId }, tabId) {
   // Only one Picture-in-Picture window can be open, so the previous stream would
   // keep playing unseen in its tab: close it.
   const { nowPlaying } = await chrome.storage.session.get('nowPlaying');
-  if (nowPlaying && nowPlaying.tabId !== tabId) chrome.tabs.remove(nowPlaying.tabId).catch(() => {});
   await chrome.storage.session.set({ nowPlaying: { url, tabId } });
+  if (nowPlaying && nowPlaying.tabId !== tabId) chrome.tabs.remove(nowPlaying.tabId).catch(() => {});
   chrome.tabs.update(returnTabId, { active: true }).catch(() => {}); // that tab may be gone
 }
 
@@ -31,10 +31,18 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
   if (nowPlaying?.tabId === tabId) await chrome.storage.session.remove('nowPlaying');
 });
 
+// You went to another site in the stream's tab: nothing is playing, and the tab is yours
+// again ("Stop" must not close it).
+chrome.tabs.onUpdated.addListener(async (tabId, change, tab) => {
+  if (change.status !== 'loading' && !change.url) return;
+  const { nowPlaying } = await chrome.storage.session.get('nowPlaying');
+  if (nowPlaying?.tabId === tabId && !isOnSite(nowPlaying.url, tab.url)) await chrome.storage.session.remove('nowPlaying');
+});
+
 // While something plays: the play triangle in the toolbar icon becomes three dancing
 // bars (still while the tab is silent). The tooltip is set by showStatus() below.
 const ICON_PATHS = { 16: 'icons/icon-16.png', 32: 'icons/icon-32.png' };
-const FRAME_MS = 120; // Each setIcon call also keeps this service worker awake while it plays.
+const FRAME_MS = 120; // The calls below also keep this service worker awake while it plays.
 let animation = null;
 
 async function showIndicator(nowPlaying) {
@@ -44,13 +52,19 @@ async function showIndicator(nowPlaying) {
 
   let tick = 0;
   let audible = true;
-  animation = setInterval(async () => {
+  let drawn = null;
+  const timer = (animation = setInterval(async () => {
     tick++;
     // About once a second: is the tab making sound? (Paused → the bars stand still.)
-    if (tick % 8 === 0) audible = (await chrome.tabs.get(nowPlaying.tabId).catch(() => null))?.audible ?? false;
+    if (tick % 8 === 0) {
+      audible = (await chrome.tabs.get(nowPlaying.tabId).catch(() => null))?.audible ?? false;
+      if (animation !== timer) return; // stopped in the meantime: leave the normal icon alone
+    }
     const frame = audible ? tick : -1;
+    if (frame === drawn) return; // standing still: nothing to redraw
+    drawn = frame;
     chrome.action.setIcon({ imageData: { 16: drawBars(16, frame), 32: drawBars(32, frame) } }).catch(() => {});
-  }, FRAME_MS);
+  }, FRAME_MS));
 }
 
 /**

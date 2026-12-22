@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "QuickWatchPiP – Picture-in-Picture for your favourite streams",
   "short_name": "QuickWatchPiP",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Watch streams, videos and music in a floating window while you work, and know when they go live. No account, no tracking.",
   "minimum_chrome_version": "116",
   "action": {
