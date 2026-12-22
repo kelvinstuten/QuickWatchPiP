@@ -1,4 +1,4 @@
-import { parseVideo, cleanTitle } from './video.js';
+import { parseVideo, cleanTitle, safeImage } from './video.js';
 import { enterPictureInPicture } from './pip.js';
 import { canBeLive, checkLive, recordLive } from './live.js';
 import { loadFavorites, saveFavorites, onFavoritesChanged } from './favorites.js';
@@ -137,7 +137,8 @@ function metaFor(favorite, video) {
 const keepsPicture = (video) => video?.kind === 'spotify' || (video?.kind === 'youtube' && video.channel);
 
 function setThumb(element, video, favorite) {
-  const thumb = video.thumb ?? favorite?.thumb;
+  // Checked again here: a stored picture may come from another computer.
+  const thumb = video.thumb ?? safeImage(favorite?.thumb);
   element.style.backgroundImage = '';
   if (!thumb) return;
   // Twitch previews update every few minutes; bust the cache per minute.
@@ -264,16 +265,6 @@ async function fetchDetails(video) {
     return { title: data.title, author: data.author_name || data.provider_name, thumb: video.kind === 'spotify' ? safeImage(data.thumbnail_url) : undefined };
   } catch {
     return {};
-  }
-}
-
-// Only an absolute http(s) image URL, safe inside url("…").
-function safeImage(src) {
-  try {
-    const url = new URL(src);
-    return /^https?:$/.test(url.protocol) ? url.href.replace(/["\\]/g, encodeURIComponent) : undefined;
-  } catch {
-    return undefined;
   }
 }
 

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseVideo, cleanTitle, isOnSite } from '../video.js';
+import { parseVideo, cleanTitle, isOnSite, safeImage } from '../video.js';
 
 const YT = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
 
@@ -124,4 +124,15 @@ test('YouTube channels, by handle or id, on any of their tabs', () => {
   const accented = parseVideo('https://www.youtube.com/@Café.Müsik');
   assert.equal(accented.name, '@Café.Müsik');
   assert.equal(parseVideo(accented.url).url, accented.url);
+});
+
+test('only pictures from known hosts, that cannot break out of CSS url("…")', () => {
+  for (const ok of ['https://i.scdn.co/image/ab67', 'https://image-cdn-ak.spotifycdn.com/image/ab', 'https://yt3.googleusercontent.com/x=s900-c-k']) {
+    assert.equal(safeImage(ok), ok);
+  }
+  for (const bad of ['http://i.scdn.co/a', 'https://example.com/a', 'https://i.scdn.co.evil.com/a', 'https://evilscdn.co/a', 'javascript:alert(1)', 'data:image/png;base64,AA', undefined]) {
+    assert.equal(safeImage(bad), undefined, String(bad));
+  }
+  assert.doesNotMatch(safeImage('https://i.scdn.co/a"),url("https://example.com/leak'), /"/);
+  assert.doesNotMatch(safeImage('https://i.scdn.co/a#"),url("x\\'), /["\\]/);
 });

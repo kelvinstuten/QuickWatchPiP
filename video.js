@@ -124,6 +124,20 @@ function toUrl(input) {
   }
 }
 
+// Where Spotify covers and YouTube channel pictures come from (also in the manifest's content_security_policy).
+const IMAGE_HOSTS = ['scdn.co', 'spotifycdn.com', 'googleusercontent.com', 'ggpht.com'];
+
+/** The picture's URL when it's https and from a known host, safe inside CSS url("…"); else undefined. */
+export function safeImage(src) {
+  try {
+    const url = new URL(src);
+    const known = IMAGE_HOSTS.some((host) => url.hostname === host || url.hostname.endsWith(`.${host}`));
+    return url.protocol === 'https:' && known ? url.href.replace(/["\\]/g, (c) => encodeURIComponent(c)) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** Strips notification counts and the site suffix from a tab title. */
 export function cleanTitle(title = '') {
   return title.replace(/^\(\d+\+?\)\s*/, '').replace(/\s*[-–|]\s*(YouTube|Twitch|Spotify)\s*$/i, '').trim();

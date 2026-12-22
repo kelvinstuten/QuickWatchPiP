@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "QuickWatchPiP – Picture-in-Picture for your favourite streams",
   "short_name": "QuickWatchPiP",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "description": "Watch streams, videos and music in a floating window while you work, and know when they go live. No account, no tracking.",
   "minimum_chrome_version": "116",
   "action": {
@@ -13,5 +13,8 @@
   "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
   "background": { "service_worker": "background.js", "type": "module" },
   "permissions": ["storage", "scripting", "alarms"],
-  "host_permissions": ["*://*.youtube.com/*", "*://*.twitch.tv/*", "https://static-cdn.jtvnw.net/*", "https://open.spotify.com/*"]
+  "host_permissions": ["https://*.youtube.com/*", "https://*.twitch.tv/*", "https://static-cdn.jtvnw.net/*", "https://open.spotify.com/*"],
+  "content_security_policy": {
+    "extension_pages": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://i.ytimg.com https://static-cdn.jtvnw.net https://*.scdn.co https://*.spotifycdn.com https://*.googleusercontent.com https://*.ggpht.com; connect-src https://*.youtube.com https://open.spotify.com https://static-cdn.jtvnw.net; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+  }
 }
