@@ -36,6 +36,8 @@ test('rejects everything else', () => {
     'https://www.youtube.com/',
     'https://www.youtube.com/watch?v=short',
     'https://www.youtube.com/@x',
+    'https://www.twitch.tv/turbo',
+    'https://www.twitch.tv/popout/alpha/chat',
     'https://www.youtube.com/channel/nope',
     'https://www.youtube.com/feed/subscriptions',
     'https://www.twitch.tv/',
@@ -121,6 +123,9 @@ test('YouTube channels, by handle or id, on any of their tabs', () => {
   assert.equal(parseVideo(lofi.url).url, lofi.url);
   const id = 'https://www.youtube.com/channel/UCSJ4gkVC6NrvII8umztf0Ow';
   assert.equal(parseVideo(`${id}/videos`)?.url, id);
+  assert.equal(parseVideo('https://www.youtube.com/c/LofiGirl/videos')?.liveUrl, 'https://www.youtube.com/c/lofigirl/live');
+  assert.equal(parseVideo('https://www.youtube.com/user/NASAtelevision')?.name, 'NASAtelevision');
+  assert.equal(parseVideo('https://www.youtube.com/c'), null);
   const accented = parseVideo('https://www.youtube.com/@Café.Müsik');
   assert.equal(accented.name, '@Café.Müsik');
   assert.equal(parseVideo(accented.url).url, accented.url);

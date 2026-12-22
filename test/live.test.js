@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextAlerts, canBeLive, readYouTubePage, checkLive, YOUTUBE_BACKGROUND_MS } from '../live.js';
+import { nextAlerts, canBeLive, readYouTubePage, checkLive, YOUTUBE_BACKGROUND_MS, mapLimit } from '../live.js';
 import { parseVideo } from '../video.js';
 
 const A = 'https://www.twitch.tv/alpha';
@@ -72,7 +72,7 @@ test('a server error is unknown: not live, not offline, not cached', async (t) =
   t.mock.method(globalThis, 'fetch', async (url) => ({ ok: false, status: 503, url, text: async () => '' }));
   const results = await checkLive(['https://www.twitch.tv/alpha', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ']);
   assert.equal(results.size, 0);
-  assert.deepEqual(cached, {});
+  assert.equal(cached, undefined);
 });
 
 test('a live page that only says "isLive"', () => {
@@ -99,4 +99,17 @@ test('the background check fetches YouTube less often than Twitch', async (t) =>
   assert.match(fetched[0], /jtvnw/);
   assert.equal((await checkLive([channel])).get(channel), true); // the popup wants it fresher
   assert.equal(fetched[1], `${channel}/live`);
+});
+
+test('mapLimit runs a few at a time and keeps the order', async () => {
+  let now = 0, most = 0;
+  const results = await mapLimit([5, 1, 3, 2, 4], 2, async (n) => {
+    most = Math.max(most, ++now);
+    await new Promise((done) => setTimeout(done, n));
+    now--;
+    return n * 10;
+  });
+  assert.deepEqual(results, [50, 10, 30, 20, 40]);
+  assert.equal(most, 2);
+  assert.deepEqual(await mapLimit([], 2, async () => 1), []);
 });

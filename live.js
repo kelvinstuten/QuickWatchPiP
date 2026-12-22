@@ -3,6 +3,7 @@
 import { parseVideo } from './video.js';
 
 const CACHE_MS = 3 * 60 * 1000;
+const CHECKS_AT_ONCE = 8;
 /** For the background check: YouTube pages are a few hundred KB, so those only every 15 minutes (a bit less, as alarms aren't exact). */
 export const YOUTUBE_BACKGROUND_MS = 14 * 60 * 1000;
 
@@ -43,9 +44,23 @@ export function readYouTubePage(html, channel, now = Date.now()) {
   return { live: false, neverLive: ended || html.includes('"isLiveContent":false') };
 }
 
+/** Runs `task` for every item, at most `limit` at the same time. Results in the order of the items. */
+export async function mapLimit(items, limit, task) {
+  const results = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < items.length) {
+      const i = next++;
+      results[i] = await task(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
 /**
- * Checks favourites in parallel. Results are cached for a few minutes in the
- * browser session, because YouTube pages are large.
+ * Checks favourites, a few at a time and Twitch first (YouTube pages are large). Results are
+ * cached for a few minutes in the browser session.
  * @param {string[]} urls
  * @param {(url: string, live: boolean) => void} [onResult]  called per favourite as soon as it's known
  * @param {number} [youTubeMaxAge]  how old a cached YouTube result may be
@@ -54,22 +69,38 @@ export function readYouTubePage(html, channel, now = Date.now()) {
 export async function checkLive(urls, onResult = () => {}, youTubeMaxAge = CACHE_MS) {
   const { liveCache = {} } = await chrome.storage.session.get('liveCache');
   const results = new Map();
-  await Promise.all(urls.map(async (url) => {
-    const video = parseVideo(url);
-    if (!canBeLive(video)) return;
+  const videos = urls.map(parseVideo).filter(canBeLive).sort((a, b) => (a.kind === 'youtube') - (b.kind === 'youtube'));
+
+  // Saved while checking, not only at the end: closing the popup halfway keeps what's done.
+  let unsaved = {};
+  let timer = null;
+  const saveCache = async () => {
+    timer = null;
+    const done = unsaved;
+    unsaved = {};
+    // Read again: the popup and the background worker may both be checking.
+    const { liveCache: stored = {} } = await chrome.storage.session.get('liveCache');
+    await chrome.storage.session.set({ liveCache: { ...stored, ...done } });
+  };
+
+  await mapLimit(videos, CHECKS_AT_ONCE, async (video) => {
     const maxAge = video.kind === 'youtube' ? youTubeMaxAge : CACHE_MS;
-    let entry = liveCache[url];
+    let entry = liveCache[video.url];
     if (!entry || (!entry.neverLive && Date.now() - entry.at >= maxAge)) {
       try {
-        entry = liveCache[url] = { ...(await fetchLive(video)), at: Date.now() };
+        entry = unsaved[video.url] = { ...(await fetchLive(video)), at: Date.now() };
       } catch {
         return; // unknown for now
       }
+      timer ??= setTimeout(() => saveCache().catch(console.error), 250);
     }
-    results.set(url, entry.live);
-    onResult(url, entry.live);
-  }));
-  await chrome.storage.session.set({ liveCache });
+    results.set(video.url, entry.live);
+    onResult(video.url, entry.live);
+  });
+  if (timer) {
+    clearTimeout(timer);
+    await saveCache();
+  }
   return results;
 }
 

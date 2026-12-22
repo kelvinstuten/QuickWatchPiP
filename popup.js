@@ -1,6 +1,6 @@
 import { parseVideo, cleanTitle, safeImage } from './video.js';
 import { enterPictureInPicture } from './pip.js';
-import { canBeLive, checkLive, recordLive } from './live.js';
+import { canBeLive, checkLive, recordLive, mapLimit } from './live.js';
 import { loadFavorites, saveFavorites, onFavoritesChanged } from './favorites.js';
 
 const $ = (id) => document.getElementById(id);
@@ -74,6 +74,17 @@ function render() {
   if (!focused?.matches('.cancel')) grid.querySelector('.confirm:not([hidden]) .danger')?.focus();
 }
 
+// For changes that can come in quick succession (live results, sync): at most ten times a second,
+// and not while you're dragging a card.
+let renderTimer = null;
+function renderSoon() {
+  renderTimer ??= setTimeout(() => {
+    renderTimer = null;
+    if (grid.querySelector('.dragging')) renderSoon();
+    else render();
+  }, 100);
+}
+
 function renderCard({ favorite, video }) {
   const card = $('card').content.firstElementChild.cloneNode(true);
   card.dataset.url = favorite.url;
@@ -99,7 +110,7 @@ function renderCard({ favorite, video }) {
 
   // Drag and drop to reorder.
   card.addEventListener('dragstart', () => { dragged = favorite.url; card.classList.add('dragging'); });
-  card.addEventListener('dragend', () => card.classList.remove('dragging'));
+  card.addEventListener('dragend', () => { dragged = null; card.classList.remove('dragging'); });
   card.addEventListener('dragover', (event) => { event.preventDefault(); card.classList.add('over'); });
   card.addEventListener('dragleave', () => card.classList.remove('over'));
   card.addEventListener('drop', (event) => { event.preventDefault(); move(dragged, favorite.url); });
@@ -189,6 +200,7 @@ function say(text, ok = false) {
 }
 
 function move(fromUrl, toUrl) {
+  dragged = null;
   if (!fromUrl || fromUrl === toUrl) return render();
   const from = favorites.findIndex((f) => f.url === fromUrl);
   const next = favorites.filter((f) => f.url !== fromUrl);
@@ -203,10 +215,14 @@ async function add(url, fallbackTitle) {
   if (isSaved(video.url)) return void say('That one is already in your favourites.');
   say('');
   input.value = '';
-  const details = await fetchDetails(video);
-  await save([{ url: video.url, title: details.title ?? fallbackTitle ?? video.name, author: details.author, thumb: details.thumb }, ...favorites]);
+  if (!(await save([unfinished(video, fallbackTitle), ...favorites]))) return;
   refreshLive();
+  await fillIn();
 }
+
+// A favourite is saved right away, so closing the popup can't lose it, and gets its title and
+// picture after that (or the next time the popup opens).
+const unfinished = (video, title = video.name) => ({ url: video.url, title, unfinished: true });
 
 // Several links at once, e.g. pasted from "Copy all links" in another browser.
 // Added in the order they were pasted; links already saved or not supported are skipped.
@@ -215,12 +231,10 @@ async function addMany(links) {
   const skipped = links.length - videos.length;
   if (!videos.length) return void say('Nothing to add: those links are already in your favourites, or not YouTube, Twitch or Spotify links.');
   input.value = '';
-  say(`Adding ${videos.length} favourites…`, true);
-  const details = await Promise.all(videos.map(fetchDetails));
-  const added = videos.map((video, i) => ({ url: video.url, title: details[i].title ?? video.name, author: details[i].author, thumb: details[i].thumb }));
-  if (!(await save([...added, ...favorites.filter((f) => !added.some((a) => a.url === f.url))]))) return;
-  say(`Added ${added.length} favourite${added.length === 1 ? '' : 's'}${skipped ? `; skipped ${skipped} (already saved or not supported)` : ''}.`, true);
+  if (!(await save([...videos.map((video) => unfinished(video)), ...favorites]))) return;
+  say(`Added ${videos.length} favourite${videos.length === 1 ? '' : 's'}${skipped ? `; skipped ${skipped} (already saved or not supported)` : ''}.`, true);
   refreshLive();
+  await fillIn();
 }
 
 // Title, channel/artist and (for Spotify) cover, from the sites' public oEmbed
@@ -242,40 +256,42 @@ async function channelOf(videoUrl) {
 
 // Name and picture of a YouTube channel, from the link preview tags in its page.
 async function fetchChannel(video) {
-  try {
-    const response = await fetch(video.url, { credentials: 'include' }); // see live.js
-    if (!response.ok) return {};
-    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
-    const tag = (name) => page.querySelector(`meta[property="og:${name}"]`)?.content;
-    return tag('type') === 'profile' ? { title: tag('title'), thumb: safeImage(tag('image')) } : {};
-  } catch {
-    return {};
-  }
+  const response = await fetch(video.url, { credentials: 'include' }); // see live.js
+  if (!response.ok) return {};
+  const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+  const tag = (name) => page.querySelector(`meta[property="og:${name}"]`)?.content;
+  if (tag('type') !== 'profile') throw new Error('Not the channel page'); // e.g. the consent screen
+  return { title: tag('title'), thumb: safeImage(tag('image')) };
 }
 
+/** Throws when there's no answer (offline): worth another try later. */
 async function fetchDetails(video) {
   if (video.kind === 'youtube' && video.channel) return fetchChannel(video);
   const endpoint = OEMBED[video.kind];
-  if (!endpoint) return { title: video.name };
-  try {
-    const response = await fetch(endpoint + encodeURIComponent(video.url));
-    if (!response.ok) return {};
-    const data = await response.json();
-    // Spotify has no author_name, only provider_name ("Spotify").
-    return { title: data.title, author: data.author_name || data.provider_name, thumb: video.kind === 'spotify' ? safeImage(data.thumbnail_url) : undefined };
-  } catch {
-    return {};
-  }
+  if (!endpoint) return {};
+  const response = await fetch(endpoint + encodeURIComponent(video.url));
+  if (!response.ok) return {};
+  const data = await response.json();
+  // Spotify has no author_name, only provider_name ("Spotify").
+  return { title: data.title, author: data.author_name || data.provider_name, thumb: video.kind === 'spotify' ? safeImage(data.thumbnail_url) : undefined };
 }
 
-// Favourites without their picture (fetching it failed when they were added): fill them in.
-async function backfillCovers() {
-  const missing = favorites.filter((f) => keepsPicture(parseVideo(f.url)) && !f.thumb);
-  if (!missing.length) return;
-  const details = new Map(await Promise.all(missing.map(async (f) => [f.url, await fetchDetails(parseVideo(f.url))])));
+// Gets the title and picture of favourites that don't have them yet.
+async function fillIn() {
+  const todo = favorites.filter((f) => f.unfinished || (keepsPicture(parseVideo(f.url)) && !f.thumb));
+  if (!todo.length) return;
+  const found = new Map();
+  await mapLimit(todo, 8, async (f) => {
+    try {
+      found.set(f.url, await fetchDetails(parseVideo(f.url)));
+    } catch { /* next time */ }
+  });
+  if (!found.size) return;
   await save(favorites.map((f) => {
-    const found = details.get(f.url);
-    return found?.title ? { ...f, title: found.title, author: found.author, thumb: found.thumb } : f;
+    if (!found.has(f.url)) return f;
+    const { unfinished: _, ...rest } = f;
+    const details = Object.entries(found.get(f.url)).filter(([, value]) => value);
+    return { ...rest, ...Object.fromEntries(details) };
   }));
 }
 
@@ -290,8 +306,11 @@ async function remove(url) {
 async function refreshLive() {
   const urls = favorites.map((f) => f.url).filter((url) => canBeLive(parseVideo(url)));
   const results = await checkLive(urls, (url, isLive) => {
+    if (live.get(url) === isLive) return;
     live.set(url, isLive);
-    render();
+    renderSoon();
+    // Seen on its card, even if you close the popup before the rest is checked.
+    if (isLive) recordLive(urls, live, true).catch(console.error);
   });
   await recordLive(urls, results, true);
 }
@@ -368,7 +387,7 @@ $('copy-links').addEventListener('click', async () => {
 // Changed elsewhere: synced from another computer (or saved by this popup itself).
 onFavoritesChanged((next) => {
   favorites = next;
-  render();
+  renderSoon();
 });
 $('add-tab').addEventListener('click', () => add(currentTab.url, cleanTitle(currentTab.title)));
 $('add-channel').addEventListener('click', async () => {
@@ -393,7 +412,7 @@ $('now-stop').addEventListener('click', () => chrome.tabs.remove(nowPlaying.tabI
 chrome.storage.session.onChanged.addListener((changes) => {
   if (!changes.nowPlaying) return;
   nowPlaying = changes.nowPlaying.newValue ?? null;
-  render();
+  renderSoon();
 });
 
 render();
@@ -403,4 +422,4 @@ input.focus();
 const { liveAlerts } = await chrome.storage.local.get('liveAlerts');
 if (liveAlerts?.fresh.length) await chrome.storage.local.set({ liveAlerts: { ...liveAlerts, fresh: [] } });
 refreshLive();
-backfillCovers();
+fillIn();

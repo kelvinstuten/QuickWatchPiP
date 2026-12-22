@@ -4,7 +4,10 @@ const YOUTUBE_CHANNEL_ID = /^UC[\w-]{22}$/;
 const TWITCH_CHANNEL = /^\w{3,25}$/;
 const SPOTIFY_TYPES = { track: 'Track', playlist: 'Playlist', album: 'Album', episode: 'Episode', show: 'Podcast', artist: 'Artist' };
 const SPOTIFY_ID = /^[A-Za-z0-9]{22}$/;
-const TWITCH_NON_CHANNELS = new Set(['directory', 'downloads', 'search', 'settings', 'subscriptions', 'videos', 'wallet']);
+const TWITCH_NON_CHANNELS = new Set([
+  'directory', 'downloads', 'drops', 'friends', 'inventory', 'jobs', 'login', 'moderator', 'popout', 'prime', 'privacy',
+  'search', 'settings', 'signup', 'store', 'subscriptions', 'team', 'turbo', 'user', 'videos', 'wallet',
+]);
 
 /**
  * @typedef {object} Video
@@ -30,7 +33,7 @@ export function parseVideo(input) {
   const host = url.hostname.replace(/^(www|m|music)\./, '');
   const [first, second] = url.pathname.split('/').filter(Boolean);
 
-  if (host === 'youtube.com' && (first?.startsWith('@') || first?.startsWith('%40') || first === 'channel')) return youTubeChannel(first, second);
+  if (host === 'youtube.com' && (first?.startsWith('@') || first?.startsWith('%40') || ['channel', 'c', 'user'].includes(first))) return youTubeChannel(first, second);
 
   if (host === 'youtube.com' || host === 'youtu.be') {
     const id =
@@ -78,7 +81,7 @@ export function parseVideo(input) {
   return null;
 }
 
-// youtube.com/@handle or youtube.com/channel/UC…, whichever tab of the channel it is.
+// youtube.com/@handle, /channel/UC… or an older /c/name or /user/name, whichever tab of the channel it is.
 function youTubeChannel(first, second) {
   let path, name;
   if (first === 'channel') {
@@ -86,13 +89,14 @@ function youTubeChannel(first, second) {
     path = `channel/${second}`;
     name = 'YouTube channel';
   } else {
+    const old = first === 'c' || first === 'user';
     try {
-      name = decodeURIComponent(first);
+      name = decodeURIComponent((old ? second : first) ?? '');
     } catch {
       return null;
     }
-    if (!YOUTUBE_HANDLE.test(name)) return null;
-    path = encodeURI(name.toLowerCase()); // handles ignore case
+    if (!YOUTUBE_HANDLE.test(old ? `@${name}` : name)) return null;
+    path = (old ? `${first}/` : '') + encodeURI(name.toLowerCase()); // these names ignore case
   }
   const url = `https://www.youtube.com/${path}`;
   // Name and picture come from the channel page when it's added (popup.js).

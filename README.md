@@ -68,6 +68,7 @@ video.js        plain logic without chrome.* calls, tested in node: recognises Y
 icons/          logo.svg is the logo (icon-48/128.png); toolbar.svg, with a bigger pop-out window that reads at 16 px, gives icon-16/32.png
 store/          Chrome Web Store screenshots and promo tiles
 test/           node --test test/*.test.js
+                node test/browser.mjs runs the extension itself in Brave or Chrome
 LICENSE         source-available, all rights reserved; contributions through pull requests
 ```
 
@@ -80,6 +81,14 @@ node --test test/*.test.js
 ```
 
 They cover which links are recognised (YouTube watch/short/live/youtu.be and channels, Twitch channels and videos, Spotify tracks, playlists, albums, artists, podcasts and episodes), and which are refused (Apple Podcasts, SoundCloud, YouTube playlists, Spotify search and profile pages).
+
+The browser test loads the extension in Brave or Chrome with an empty throwaway profile, and checks adding, reordering, live status, the number on the icon, Picture-in-Picture, the Spotify mini player, going offline, 300 favourites, both themes and more:
+
+```bash
+node test/browser.mjs
+```
+
+It takes about half a minute and uses the real sites, so it can fail when a channel it counts on isn't live: set `LIVE_TWITCH` or `LIVE_YOUTUBE` to another one.
 
 ## More tools
 
