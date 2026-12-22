@@ -1,8 +1,8 @@
 // Runs the real extension in a real browser, in throwaway profiles: node test/browser.mjs [group]
 // Uses Brave or Chrome (or BROWSER=/path/to/browser) and the live Twitch, YouTube and Spotify sites, so it needs
-// a network connection. No dependencies: it speaks the DevTools protocol over a pipe.
+// a network connection. VERBOSE=1 shows what each check saw, SHOTS=folder saves pictures of the popup. No dependencies: it speaks the DevTools protocol over a pipe.
 import { spawn } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
@@ -186,15 +186,20 @@ const groups = {
     for (const mode of ['light', 'dark']) {
       await check(`${mode} theme: readable, nothing sticks out, every button has a name`, async () => {
         await b.seed([{ ...twitch(LIVE_TWITCH), title: 'Averyveryverylongwordwithoutanyspacesatallwhichmayoverflowthecard' }, { ...video(1), author: 'x'.repeat(90) }]);
+        await b.inMain(`await chrome.storage.local.set({ liveAlerts: { live: ['${twitch(LIVE_TWITCH).url}'], fresh: ['${twitch(LIVE_TWITCH).url}'] } })`);
         const { popup } = await b.open();
         await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: mode }] }, popup);
         await sleep(1200);
+        if (process.env.SHOTS) {
+          const { data } = await b.send('Page.captureScreenshot', { format: 'png', clip: { x: 0, y: 0, width: 640, height: 340, scale: 1 } }, popup);
+          writeFileSync(join(process.env.SHOTS, `popup-${mode}.png`), Buffer.from(data, 'base64'));
+        }
         return b.run(popup, `const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
           const light = (color) => { ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); const [r, g, bl] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }); return .2126 * r + .7152 * g + .0722 * bl; };
           const back = (e) => { for (; e; e = e.parentElement) { const c = getComputedStyle(e).backgroundColor; if (!/, 0\\)$/.test(c)) return c; } return '#fff'; };
           const contrast = (selector) => { const e = document.querySelector(selector); const [x, y] = [light(getComputedStyle(e).color), light(back(e))].sort((p, q) => q - p); return Number(((x + .05) / (y + .05)).toFixed(2)); };
           const box = document.querySelector('.card').getBoundingClientRect();
-          return { contrast: Object.fromEntries(['.meta', '.sub', '.tools span', 'button.primary', '.live:not([hidden])'].map((s) => [s, contrast(s)])), wide: document.documentElement.scrollWidth > innerWidth, cardSticksOut: document.querySelector('.card .title').scrollWidth > box.width + 1,
+          return { contrast: Object.fromEntries(['.meta', '.sub', '.tools span', 'button.primary', '.live:not([hidden])', '.new:not([hidden])'].map((s) => [s, contrast(s)])), wide: document.documentElement.scrollWidth > innerWidth, cardSticksOut: document.querySelector('.card .title').scrollWidth > box.width + 1,
             unnamed: [...document.querySelectorAll('button, input')].filter((e) => !e.textContent.trim() && !e.getAttribute('aria-label')).length }`);
       }, (r) => Object.values(r.contrast).every((c) => c >= 4.5) && !r.wide && !r.cardSticksOut && !r.unnamed);
     }
@@ -244,14 +249,16 @@ const groups = {
   },
 
   async background(b) {
-    await check('the background check counts who went live; opening the popup clears it', async () => {
+    await check('the background check counts who went live; the popup clears it and marks them New, once', async () => {
       await b.seed([twitch(LIVE_TWITCH), { url: LIVE_YOUTUBE, title: 'Lofi Girl' }, twitch('monstercat')]);
       await b.inMain(`await chrome.storage.local.set({ liveAlerts: { live: [], fresh: [] } }); await chrome.alarms.create('live', { when: Date.now() + 100, periodInMinutes: 5 })`);
       const badge = await b.until(`return await chrome.action.getBadgeText({})`, 15000);
       const title = await b.inMain(`return await chrome.action.getTitle({})`);
-      await b.open();
-      return { badge, title, after: await b.inMain(`return await chrome.action.getBadgeText({})`) };
-    }, (r) => r.badge === '2' && r.title.includes('Lofi Girl') && r.after === '');
+      const marked = `return [...document.querySelectorAll('.card')].filter((c) => !c.querySelector('.new').hidden).map((c) => c.querySelector('.title').textContent)`;
+      const isNew = await b.run((await b.open()).popup, marked);
+      const later = await b.run((await b.open()).popup, marked);
+      return { badge, title, isNew, later, after: await b.inMain(`return await chrome.action.getBadgeText({})`) };
+    }, (r) => r.badge === '2' && r.title.includes('Lofi Girl') && r.isNew.join() === `${LIVE_TWITCH},Lofi Girl` && !r.later.length && r.after === '');
 
     await check('Spotify: a mini player opens; closing it closes the tab', async () => {
       await b.seed([{ url: TRACK, title: 'Levels', thumb: 'https://i.scdn.co/image/x' }]);

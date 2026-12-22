@@ -88,7 +88,8 @@ input::placeholder { color: var(--muted); }
 .play { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; opacity: 0; transform: scale(.8); transition: opacity .15s, transform .15s; }
 .play svg { width: 40px; height: 40px; padding: 11px 9px 11px 13px; border-radius: 50%; background: #fff; fill: #111; stroke: none; }
 .watch:hover .play, .watch:focus-visible .play { opacity: 1; transform: none; }
-.badge, .live, .now { position: absolute; z-index: 1; padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #fff; }
+.badge, .flags, .now { position: absolute; z-index: 1; }
+.badge, .live, .new, .now { padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #fff; }
 .badge { left: 8px; bottom: 8px; background: rgb(0 0 0 / .65); }
 .badge::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; vertical-align: 1px; }
 .badge[data-kind=youtube]::before { background: var(--youtube); }
@@ -97,7 +98,9 @@ input::placeholder { color: var(--muted); }
 .now { right: 8px; bottom: 8px; display: flex; align-items: center; gap: 5px; background: var(--accent-fill); }
 .now .eq { height: 8px; }
 .card.playing { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-.live { left: 8px; top: 8px; display: flex; align-items: center; gap: 5px; background: var(--live-fill); }
+.flags { left: 8px; top: 8px; display: flex; gap: 4px; }
+.new { background: var(--accent-fill); }
+.live { display: flex; align-items: center; gap: 5px; background: var(--live-fill); }
 .live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #fff; animation: pulse 1.6s infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
 .card .title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; padding: 0 10px; font-size: 13px; font-weight: 600; line-height: 1.3; }

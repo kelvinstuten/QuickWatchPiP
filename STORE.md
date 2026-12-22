@@ -9,12 +9,12 @@ Step by step through the [Chrome Web Store Developer Dashboard](https://chrome.g
 - **Zip:** `dist/QuickWatchPiP-<version>.zip` holds only the extension files. Make it again after every change (and raise `version` in `manifest.json` for an update):
 
 ```bash
-rm -f dist/QuickWatchPiP-0.7.2.zip && zip -X -r dist/QuickWatchPiP-0.7.2.zip manifest.json background.js favorites.js live.js pip.js popup.html popup.css popup.js video.js icons -x '*.DS_Store'
+rm -f dist/QuickWatchPiP-0.8.0.zip && zip -X -r dist/QuickWatchPiP-0.8.0.zip manifest.json background.js favorites.js live.js pip.js popup.html popup.css popup.js video.js icons -x '*.DS_Store'
 ```
 
 ## 1. Package
 
-Click **New item** and upload `dist/QuickWatchPiP-0.7.2.zip`. Name, summary, version and icon are read from `manifest.json`.
+Click **New item** and upload `dist/QuickWatchPiP-0.8.0.zip`. Name, summary, version and icon are read from `manifest.json`.
 
 ## 2. Store listing
 
@@ -38,7 +38,7 @@ FEATURES
 • Twitch channels and videos, YouTube channels, videos and livestreams
 • Spotify tracks, playlists, albums, artists, podcasts and episodes, with their cover and a label saying which it is
 • See who's live: a red Live badge on Twitch and YouTube streams that are live right now, and a Live filter
-• A red number on the icon when your streams go live, until you open the popup
+• A red number on the icon when your streams go live, until you open the popup, where they are marked New
 • Filter on Twitch, YouTube or Spotify
 • Now playing: the icon's play button turns into dancing bars while something plays; see what, jump to its tab or stop it
 • Drag to reorder; removing asks first

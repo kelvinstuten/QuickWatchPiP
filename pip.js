@@ -15,7 +15,8 @@ export function enterPictureInPicture(returnTabId, url, music = false) {
 
   const timer = setInterval(() => {
     // Music: only a video with an actual picture counts; a music player may use a <video> for sound.
-    const video = [...document.querySelectorAll('video')].find((v) => v.readyState >= 1 && (!music || v.videoWidth > 0));
+    // And not a muted one: Spotify shows silent clips as decoration on track pages.
+    const video = [...document.querySelectorAll('video')].find((v) => v.readyState >= 1 && (!music || (v.videoWidth > 0 && !v.muted)));
     if (!video && Date.now() - started < TIMEOUT_MS) return;
     clearInterval(timer);
     if (video) pop(video);

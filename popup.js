@@ -39,6 +39,12 @@ const live = new Map(); // URL -> is live (only for videos/channels that can be 
 let { nowPlaying } = await chrome.storage.session.get('nowPlaying');
 if (nowPlaying && !(await chrome.tabs.get(nowPlaying.tabId).catch(() => null))) nowPlaying = null;
 
+// Who went live since you last opened the popup: the number on the icon. Opening clears the number
+// (right away, not after the live check), and these cards say "New" until you close the popup.
+const { liveAlerts } = await chrome.storage.local.get('liveAlerts');
+const justLive = new Set(liveAlerts?.fresh);
+if (justLive.size) await chrome.storage.local.set({ liveAlerts: { ...liveAlerts, fresh: [] } });
+
 // ---------- Rendering ----------
 
 const matches = (video, which) => which === 'all' || (which === 'live' ? live.get(video.url) === true : video.kind === which);
@@ -94,6 +100,7 @@ function renderCard({ favorite, video }) {
   badge.textContent = video.type ?? KIND_LABEL[video.kind];
   badge.dataset.kind = video.kind;
   card.querySelector('.live').hidden = !live.get(video.url);
+  card.querySelector('.new').hidden = !justLive.has(video.url) || live.get(video.url) === false; // it may have ended already
   card.querySelector('.title').textContent = favorite.title;
   card.querySelector('.meta').textContent = metaFor(favorite, video);
   const playing = nowPlaying?.url === video.url;
@@ -417,9 +424,5 @@ chrome.storage.session.onChanged.addListener((changes) => {
 
 render();
 input.focus();
-// Opening the popup clears the number of streams that went live (see background.js),
-// right away rather than after the live check.
-const { liveAlerts } = await chrome.storage.local.get('liveAlerts');
-if (liveAlerts?.fresh.length) await chrome.storage.local.set({ liveAlerts: { ...liveAlerts, fresh: [] } });
 refreshLive();
 fillIn();
