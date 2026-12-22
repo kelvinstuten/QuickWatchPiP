@@ -9,12 +9,12 @@ Step by step through the [Chrome Web Store Developer Dashboard](https://chrome.g
 - **Zip:** `dist/QuickWatchPiP-<version>.zip` holds only the extension files. Make it again after every change (and raise `version` in `manifest.json` for an update):
 
 ```bash
-rm -f dist/QuickWatchPiP-0.6.1.zip && zip -X -r dist/QuickWatchPiP-0.6.1.zip manifest.json background.js favorites.js live.js pip.js popup.html popup.css popup.js video.js icons -x '*.DS_Store'
+rm -f dist/QuickWatchPiP-0.7.0.zip && zip -X -r dist/QuickWatchPiP-0.7.0.zip manifest.json background.js favorites.js live.js pip.js popup.html popup.css popup.js video.js icons -x '*.DS_Store'
 ```
 
 ## 1. Package
 
-Click **New item** and upload `dist/QuickWatchPiP-0.6.1.zip`. Name, summary, version and icon are read from `manifest.json`.
+Click **New item** and upload `dist/QuickWatchPiP-0.7.0.zip`. Name, summary, version and icon are read from `manifest.json`.
 
 ## 2. Store listing
 
@@ -30,12 +30,12 @@ No other brands' names in the title: Google can reject that as misleading. They'
 Keep watching while you work. QuickWatchPiP floats your favourite Twitch streams, YouTube videos and Spotify music on top of everything, one click from your toolbar. And when one of your streamers goes live, a number on the icon tells you, so you don't need to keep tabs open to check.
 
 HOW IT WORKS
-• Add a favourite by pasting a link, or add the Twitch channel, YouTube video or Spotify page you're on
+• Add a favourite by pasting a link, or add the Twitch or YouTube channel, video or Spotify page you're on
 • Click the icon and pick a favourite
 • It opens in a floating Picture-in-Picture window (Spotify in its Miniplayer), and you stay on the tab you were on
 
 FEATURES
-• Twitch channels and videos, YouTube videos and livestreams
+• Twitch channels and videos, YouTube channels, videos and livestreams
 • Spotify tracks, playlists, albums, artists, podcasts and episodes, with their cover and a label saying which it is
 • See who's live: a red Live badge on Twitch and YouTube streams that are live right now, and a Live filter
 • A red number on the icon when your streams go live, until you open the popup
@@ -87,7 +87,7 @@ Stores the user's favourites in the browser's extension storage (in sync storage
 **Permission justification — alarms:**
 
 ```
-Every 5 minutes, checks whether any of the user's favourite Twitch and YouTube streams went live, to show their number on the toolbar icon until the user opens the popup.
+Every few minutes, checks whether any of the user's favourite Twitch and YouTube channels and streams went live, to show their number on the toolbar icon until the user opens the popup.
 ```
 
 **Permission justification — scripting:**
@@ -99,7 +99,7 @@ When the user clicks a favourite, injects the extension's own script into that Y
 **Host permission justification:**
 
 ```
-youtube.com and twitch.tv: to start Picture-in-Picture in the stream's tab, to read the tab the user is on when they add it, to fetch a YouTube video's title, and to see whether a favourite is live. static-cdn.jtvnw.net: Twitch's preview images, which show whether a channel is live. open.spotify.com: to open Spotify's Miniplayer in that tab, to read the Spotify page the user is on when they add it, and to fetch a favourite's title and cover from Spotify's public oEmbed service. Everything happens locally in the browser; nothing is sent to the developer or any other server.
+youtube.com and twitch.tv: to start Picture-in-Picture in the stream's tab, to read the tab the user is on when they add it, to fetch a YouTube video's title or a channel's name and picture, and to see whether a favourite is live. static-cdn.jtvnw.net: Twitch's preview images, which show whether a channel is live. open.spotify.com: to open Spotify's Miniplayer in that tab, to read the Spotify page the user is on when they add it, and to fetch a favourite's title and cover from Spotify's public oEmbed service. Everything happens locally in the browser; nothing is sent to the developer or any other server.
 ```
 
 **Are you using remote code?** No, I am not using remote code.

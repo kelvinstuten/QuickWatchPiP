@@ -12,10 +12,10 @@ QuickWatchPiP doesn't collect, sell or share any data. It has no server and no a
 
 ## What the extension reads
 
-- When the popup is open, it reads the address and title of the tab you're on, only to offer adding it when it's a YouTube video, Twitch channel or Spotify page.
+- When the popup is open, it reads the address and title of the tab you're on, only to offer adding it when it's a YouTube video or channel, Twitch channel or Spotify page.
 - When you click a favourite, it opens that page in a new tab and runs a small script there to start Picture-in-Picture.
-- To show who's live, your browser downloads the YouTube page of each YouTube favourite and the preview image of each Twitch channel, in the same way as when you visit them yourself. It does this when you open the popup, and every 5 minutes in the background to see who went live. YouTube videos that can't go live are only checked once per browser session.
-- When you add a YouTube video, its title and channel name are fetched from YouTube.
+- To show who's live, your browser downloads the YouTube page of each YouTube favourite and the preview image of each Twitch channel, in the same way as when you visit them yourself. It does this when you open the popup, and in the background to see who went live: every 5 minutes for Twitch and every 15 minutes for YouTube. YouTube receives your YouTube cookies with these requests, as on any visit. YouTube videos that can't go live are only checked once per browser session.
+- When you add a YouTube video, its title and channel name are fetched from YouTube. When you add a YouTube channel, its name and picture are.
 - When you add a Spotify link, its title and cover are fetched from Spotify's public link-preview service (open.spotify.com/oembed). Playing it uses your own Spotify login in that tab, as when you open Spotify yourself.
 
 ## Third parties

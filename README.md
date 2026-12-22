@@ -9,9 +9,9 @@ Keep watching while you work. QuickWatchPiP floats your favourite Twitch streams
 QuickWatchPiP is not affiliated with or endorsed by YouTube, Google, Twitch or Spotify.
 
 - **Click the icon**: the popup with your favourites as cards. **Click a card** and it opens in Picture-in-Picture, while you stay on the tab you were on.
-- **Add** a favourite by pasting a link, or from the **On this tab** card when you're on a Twitch channel, YouTube video or Spotify page. Filter on Twitch, YouTube or Spotify.
-- **Live**: Twitch channels and YouTube streams that are live right now get a red **Live** badge, and Twitch cards show a recent frame of the stream and "Live now" or "Offline". The **Live** filter shows only who's live. Checked when you open the popup, without API keys or an account.
-- **Went live**: every 5 minutes the extension checks your streams in the background. When one goes live, a red number on the toolbar icon says how many went live (hover it to see who). Opening the popup clears it, until the next one goes live. Ordinary YouTube videos, which can't go live, are only checked once.
+- **Add** a favourite by pasting a link, or from the **On this tab** card when you're on a Twitch or YouTube channel, YouTube video or Spotify page. On a YouTube video, **Add channel** adds its channel instead, so you also see that maker's next livestreams. Filter on Twitch, YouTube or Spotify.
+- **Live**: Twitch channels, YouTube channels and YouTube streams that are live right now get a red **Live** badge, and Twitch cards show a recent frame of the stream and "Live now" or "Offline". The **Live** filter shows only who's live. Checked when you open the popup, without API keys or an account.
+- **Went live**: the extension checks your streams in the background, Twitch every 5 minutes and YouTube every 15 (a YouTube page is a few hundred KB). When one goes live, a red number on the toolbar icon says how many went live (hover it to see who). Opening the popup clears it, until the next one goes live. Ordinary YouTube videos and ended streams, which can't go live, are only checked once per browser session.
 - **Reorder** by dragging cards. **Remove** with the × on a card; it asks first.
 - **On your other computers**: your favourites are kept in the browser's sync storage, so with the browser's sync on (e.g. Chrome or Edge signed in to the same account on two computers) they follow you. To move them to another browser, press **Copy all links** at the bottom of the popup and paste them into the add field of QuickWatchPiP there: several links at once are all added.
 - **Now playing**: while a favourite plays, a bar at the top of the popup shows it, with **Show tab** and **Stop**, its card gets a purple Playing badge, and the play triangle in the toolbar icon turns into three dancing bars, standing still while the tab is silent (hover it to see what's playing). Starting another favourite closes the previous one (only one Picture-in-Picture window can be open).
@@ -71,7 +71,7 @@ test/           node --test test/*.test.js
 LICENSE         source-available, all rights reserved; contributions through pull requests
 ```
 
-Live status uses no API keys: Twitch redirects the preview image of an offline channel to a placeholder, and the YouTube page of a running stream says `"isLiveNow":true`. Either can stop working if Twitch or YouTube change that.
+Live status uses no API keys: Twitch redirects the preview image of an offline channel to a placeholder, and the YouTube page of a running stream says `"isLive":true` or `"isLiveNow":true` (for a channel, the page `/live`). Either can stop working if Twitch or YouTube change that.
 
 ## Tests
 
@@ -79,7 +79,7 @@ Live status uses no API keys: Twitch redirects the preview image of an offline c
 node --test test/*.test.js
 ```
 
-They cover which links are recognised (YouTube watch/short/live/youtu.be, Twitch channels and videos, Spotify tracks, playlists, albums, artists, podcasts and episodes), and which are refused (Apple Podcasts, SoundCloud, YouTube playlists, Spotify search and profile pages).
+They cover which links are recognised (YouTube watch/short/live/youtu.be and channels, Twitch channels and videos, Spotify tracks, playlists, albums, artists, podcasts and episodes), and which are refused (Apple Podcasts, SoundCloud, YouTube playlists, Spotify search and profile pages).
 
 ## More tools
 

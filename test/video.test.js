@@ -35,7 +35,9 @@ test('rejects everything else', () => {
   for (const input of [
     'https://www.youtube.com/',
     'https://www.youtube.com/watch?v=short',
-    'https://www.youtube.com/@channel',
+    'https://www.youtube.com/@x',
+    'https://www.youtube.com/channel/nope',
+    'https://www.youtube.com/feed/subscriptions',
     'https://www.twitch.tv/',
     'https://www.twitch.tv/directory',
     'https://www.twitch.tv/videos/abc',
@@ -105,4 +107,21 @@ test('knows when the playing tab went to another site', () => {
   assert.equal(isOnSite(twitch, 'https://www.youtube.com/'), false);
   assert.equal(isOnSite(twitch, 'https://nottwitch.tv/'), false);
   assert.equal(isOnSite(twitch, undefined), false);
+});
+
+test('YouTube channels, by handle or id, on any of their tabs', () => {
+  const lofi = parseVideo('https://www.youtube.com/@LofiGirl/streams');
+  assert.deepEqual(lofi, {
+    url: 'https://www.youtube.com/@lofigirl', kind: 'youtube', channel: true, name: '@LofiGirl', thumb: null,
+    liveUrl: 'https://www.youtube.com/@lofigirl/live',
+  });
+  for (const link of ['youtube.com/@lofigirl', 'https://m.youtube.com/@LOFIGIRL/live?si=abc', 'https://www.youtube.com/%40LofiGirl']) {
+    assert.equal(parseVideo(link)?.url, lofi.url, link);
+  }
+  assert.equal(parseVideo(lofi.url).url, lofi.url);
+  const id = 'https://www.youtube.com/channel/UCSJ4gkVC6NrvII8umztf0Ow';
+  assert.equal(parseVideo(`${id}/videos`)?.url, id);
+  const accented = parseVideo('https://www.youtube.com/@Café.Müsik');
+  assert.equal(accented.name, '@Café.Müsik');
+  assert.equal(parseVideo(accented.url).url, accented.url);
 });

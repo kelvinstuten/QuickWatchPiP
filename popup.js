@@ -129,19 +129,22 @@ function askToRemove(url) {
 function metaFor(favorite, video) {
   if (starting === video.url) return 'Starting…';
   if (!video.channel) return favorite.author ?? (video.kind === 'twitch' ? 'Twitch video' : KIND_LABEL[video.kind]);
-  if (!live.has(video.url)) return 'Twitch channel';
+  if (!live.has(video.url)) return `${KIND_LABEL[video.kind]} channel`;
   return live.get(video.url) ? 'Live now' : 'Offline';
 }
 
-// Spotify favourites keep the cover they got when added (favorite.thumb).
+// Spotify favourites and YouTube channels keep the picture they got when added (favorite.thumb).
+const keepsPicture = (video) => video?.kind === 'spotify' || (video?.kind === 'youtube' && video.channel);
+
 function setThumb(element, video, favorite) {
   const thumb = video.thumb ?? favorite?.thumb;
+  element.style.backgroundImage = '';
   if (!thumb) return;
   // Twitch previews update every few minutes; bust the cache per minute.
-  const src = video.channel ? `${thumb}?t=${Math.floor(Date.now() / 6e4)}` : thumb;
+  const src = video.kind === 'twitch' ? `${thumb}?t=${Math.floor(Date.now() / 6e4)}` : thumb;
   element.style.backgroundImage = `url("${src}")`;
-  // Spotify covers are square: show them whole.
-  element.classList.toggle('cover', video.kind === 'spotify');
+  // Covers and channel pictures are square: show them whole.
+  element.classList.toggle('cover', keepsPicture(video));
 }
 
 // Offers the current tab when it's a YouTube/Twitch/Spotify page that isn't saved yet
@@ -152,6 +155,7 @@ function renderSuggestion() {
   if (suggest.hidden) return;
   setThumb(suggest.querySelector('.thumb'), video);
   suggest.querySelector('.title').textContent = cleanTitle(currentTab.title) || video.name;
+  $('add-channel').hidden = video.kind !== 'youtube' || video.channel;
 }
 
 // ---------- Data ----------
@@ -225,7 +229,31 @@ const OEMBED = {
   spotify: 'https://open.spotify.com/oembed?url=',
 };
 
+// The link of the channel a YouTube video belongs to.
+async function channelOf(videoUrl) {
+  try {
+    const response = await fetch(OEMBED.youtube + encodeURIComponent(videoUrl));
+    return response.ok ? (await response.json()).author_url : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// Name and picture of a YouTube channel, from the link preview tags in its page.
+async function fetchChannel(video) {
+  try {
+    const response = await fetch(video.url, { credentials: 'include' }); // see live.js
+    if (!response.ok) return {};
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    const tag = (name) => page.querySelector(`meta[property="og:${name}"]`)?.content;
+    return tag('type') === 'profile' ? { title: tag('title'), thumb: safeImage(tag('image')) } : {};
+  } catch {
+    return {};
+  }
+}
+
 async function fetchDetails(video) {
+  if (video.kind === 'youtube' && video.channel) return fetchChannel(video);
   const endpoint = OEMBED[video.kind];
   if (!endpoint) return { title: video.name };
   try {
@@ -249,9 +277,9 @@ function safeImage(src) {
   }
 }
 
-// Spotify favourites without a cover (added before covers were fetched): fill them in once.
+// Favourites without their picture (fetching it failed when they were added): fill them in.
 async function backfillCovers() {
-  const missing = favorites.filter((f) => parseVideo(f.url)?.kind === 'spotify' && !f.thumb);
+  const missing = favorites.filter((f) => keepsPicture(parseVideo(f.url)) && !f.thumb);
   if (!missing.length) return;
   const details = new Map(await Promise.all(missing.map(async (f) => [f.url, await fetchDetails(parseVideo(f.url))])));
   await save(favorites.map((f) => {
@@ -297,10 +325,13 @@ async function watch(url) {
 
 async function startWatching(url) {
   const deadline = Date.now() + ACTIVATION_BUDGET_MS;
-  const tab = await chrome.tabs.create({ url, active: false });
+  const video = parseVideo(url);
+  // A YouTube channel that isn't live has nothing to float: just open it.
+  if (video.liveUrl && live.get(url) === false) return void (await chrome.tabs.create({ url }));
+  const tab = await chrome.tabs.create({ url: video.liveUrl ?? url, active: false });
   await loaded(tab.id, deadline);
   await chrome.scripting
-    .executeScript({ target: { tabId: tab.id }, func: enterPictureInPicture, args: [currentTab.id, url, parseVideo(url).kind === 'spotify'] })
+    .executeScript({ target: { tabId: tab.id }, func: enterPictureInPicture, args: [currentTab.id, url, video.kind === 'spotify'] })
     .catch(console.error);
   await chrome.tabs.update(tab.id, { active: true }); // closes this popup
 }
@@ -349,6 +380,14 @@ onFavoritesChanged((next) => {
   render();
 });
 $('add-tab').addEventListener('click', () => add(currentTab.url, cleanTitle(currentTab.title)));
+$('add-channel').addEventListener('click', async () => {
+  const button = $('add-channel');
+  button.disabled = true;
+  const channel = await channelOf(parseVideo(currentTab.url).url);
+  if (channel) await add(channel);
+  else say("Couldn't find this video's channel.");
+  button.disabled = false;
+});
 $('filters').addEventListener('click', (event) => {
   const button = event.target.closest('button');
   if (!button) return;

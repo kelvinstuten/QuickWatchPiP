@@ -2,7 +2,7 @@
 // the number on the icon of favourites that went live.
 // chrome.storage.session holds { nowPlaying: { url, tabId } } while a stream's tab is open.
 import { parseVideo, isOnSite } from './video.js';
-import { canBeLive, checkLive, recordLive } from './live.js';
+import { canBeLive, checkLive, recordLive, YOUTUBE_BACKGROUND_MS } from './live.js';
 import { loadFavorites, onFavoritesChanged } from './favorites.js';
 
 chrome.runtime.onMessage.addListener((message, sender) => {
@@ -133,7 +133,7 @@ const CHECK_EVERY_MINUTES = 5;
 async function checkForNewLive() {
   const favorites = await loadFavorites();
   const urls = favorites.map((f) => f.url).filter((url) => canBeLive(parseVideo(url)));
-  await recordLive(urls, await checkLive(urls), false);
+  await recordLive(urls, await checkLive(urls, undefined, YOUTUBE_BACKGROUND_MS), false);
 }
 
 chrome.alarms.onAlarm.addListener((alarm) => {

@@ -1,4 +1,6 @@
 const YOUTUBE_ID = /^[\w-]{11}$/;
+const YOUTUBE_HANDLE = /^@[\p{L}\p{N}._·-]{3,30}$/u;
+const YOUTUBE_CHANNEL_ID = /^UC[\w-]{22}$/;
 const TWITCH_CHANNEL = /^\w{3,25}$/;
 const SPOTIFY_TYPES = { track: 'Track', playlist: 'Playlist', album: 'Album', episode: 'Episode', show: 'Podcast', artist: 'Artist' };
 const SPOTIFY_ID = /^[A-Za-z0-9]{22}$/;
@@ -8,14 +10,15 @@ const TWITCH_NON_CHANNELS = new Set(['directory', 'downloads', 'search', 'settin
  * @typedef {object} Video
  * @property {string} url  canonical watch page URL (used as the favourite's id)
  * @property {'youtube' | 'twitch' | 'spotify'} kind
- * @property {boolean} channel  true for a Twitch channel (can be live)
+ * @property {boolean} channel  true for a Twitch or YouTube channel (can be live)
  * @property {string} name  fallback title
  * @property {string | null} thumb  thumbnail URL
+ * @property {string} [liveUrl]  YouTube channel: the page that plays its current livestream
  * @property {string} [type]  Spotify: what the link is, e.g. 'Track' or 'Playlist'
  */
 
 /**
- * Recognises a YouTube video, a Twitch channel/VOD or a Spotify track, playlist,
+ * Recognises a YouTube video or channel, a Twitch channel/VOD or a Spotify track, playlist,
  * album, artist, podcast or episode URL.
  * @param {string} input  URL as pasted by the user (scheme optional)
  * @returns {Video | null}
@@ -26,6 +29,8 @@ export function parseVideo(input) {
 
   const host = url.hostname.replace(/^(www|m|music)\./, '');
   const [first, second] = url.pathname.split('/').filter(Boolean);
+
+  if (host === 'youtube.com' && (first?.startsWith('@') || first?.startsWith('%40') || first === 'channel')) return youTubeChannel(first, second);
 
   if (host === 'youtube.com' || host === 'youtu.be') {
     const id =
@@ -71,6 +76,27 @@ export function parseVideo(input) {
   }
 
   return null;
+}
+
+// youtube.com/@handle or youtube.com/channel/UC…, whichever tab of the channel it is.
+function youTubeChannel(first, second) {
+  let path, name;
+  if (first === 'channel') {
+    if (!YOUTUBE_CHANNEL_ID.test(second ?? '')) return null;
+    path = `channel/${second}`;
+    name = 'YouTube channel';
+  } else {
+    try {
+      name = decodeURIComponent(first);
+    } catch {
+      return null;
+    }
+    if (!YOUTUBE_HANDLE.test(name)) return null;
+    path = encodeURI(name.toLowerCase()); // handles ignore case
+  }
+  const url = `https://www.youtube.com/${path}`;
+  // Name and picture come from the channel page when it's added (popup.js).
+  return { url, kind: 'youtube', channel: true, name, thumb: null, liveUrl: `${url}/live` };
 }
 
 const SITES = { youtube: 'youtube.com', twitch: 'twitch.tv', spotify: 'spotify.com' };

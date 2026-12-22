@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { nextAlerts, canBeLive, readYouTubePage, checkLive } from '../live.js';
+import { nextAlerts, canBeLive, readYouTubePage, checkLive, YOUTUBE_BACKGROUND_MS } from '../live.js';
 import { parseVideo } from '../video.js';
 
 const A = 'https://www.twitch.tv/alpha';
@@ -53,17 +53,17 @@ const NOW = Date.parse('2026-12-22T12:00:00Z');
 const page = (details) => `<script>{"playabilityStatus":{"status":"OK"},${details}}</script>`;
 
 test('a YouTube page: live, upcoming, ordinary, ended and deleted', () => {
-  assert.deepEqual(readYouTubePage(page('"isLiveContent":true,"isLiveNow":true'), NOW), { live: true, neverLive: false });
-  assert.deepEqual(readYouTubePage(page('"isLiveContent":true,"isLiveNow":false'), NOW), { live: false, neverLive: false });
-  assert.deepEqual(readYouTubePage(page('"isLiveContent":false'), NOW), { live: false, neverLive: true });
+  assert.deepEqual(readYouTubePage(page('"isLiveContent":true,"isLiveNow":true'), false, NOW), { live: true, neverLive: false });
+  assert.deepEqual(readYouTubePage(page('"isLiveContent":true,"isLiveNow":false'), false, NOW), { live: false, neverLive: false });
+  assert.deepEqual(readYouTubePage(page('"isLiveContent":false'), false, NOW), { live: false, neverLive: true });
   const until = (end) => page(`"isLiveContent":true,"isLiveNow":false,"endTimestamp":"${end}"`);
-  assert.equal(readYouTubePage(until('2026-05-20T02:11:23+00:00'), NOW).neverLive, true);
-  assert.equal(readYouTubePage(until('2027-01-01T00:00:00+00:00'), NOW).neverLive, false);
-  assert.deepEqual(readYouTubePage('{"playabilityStatus":{"status":"ERROR"}}', NOW), { live: false, neverLive: true });
+  assert.equal(readYouTubePage(until('2026-05-20T02:11:23+00:00'), false, NOW).neverLive, true);
+  assert.equal(readYouTubePage(until('2027-01-01T00:00:00+00:00'), false, NOW).neverLive, false);
+  assert.deepEqual(readYouTubePage('{"playabilityStatus":{"status":"ERROR"}}', false, NOW), { live: false, neverLive: true });
 });
 
 test('a page that is not a video page gives no answer', () => {
-  assert.throws(() => readYouTubePage('<title>Before you continue to YouTube</title>', NOW));
+  assert.throws(() => readYouTubePage('<title>Before you continue to YouTube</title>', false, NOW));
 });
 
 test('a server error is unknown: not live, not offline, not cached', async (t) => {
@@ -73,4 +73,30 @@ test('a server error is unknown: not live, not offline, not cached', async (t) =
   const results = await checkLive(['https://www.twitch.tv/alpha', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ']);
   assert.equal(results.size, 0);
   assert.deepEqual(cached, {});
+});
+
+test('a live page that only says "isLive"', () => {
+  assert.equal(readYouTubePage(page('"isLive":true,"isLiveContent":true'), false, NOW).live, true);
+});
+
+test("a channel's /live page: live, a planned or ended stream, the channel page, or no answer", () => {
+  const offline = { live: false, neverLive: false };
+  assert.deepEqual(readYouTubePage(page('"isLive":true,"isLiveContent":true'), true, NOW), { live: true, neverLive: false });
+  assert.deepEqual(readYouTubePage(page('"isLiveContent":true,"isUpcoming":true'), true, NOW), offline);
+  assert.deepEqual(readYouTubePage(page('"isLiveContent":true,"endTimestamp":"2026-05-20T02:11:23+00:00"'), true, NOW), offline);
+  assert.deepEqual(readYouTubePage('<link rel="canonical" href="https://www.youtube.com/channel/UCSJ4gkVC6NrvII8umztf0Ow">', true, NOW), offline);
+  assert.throws(() => readYouTubePage('<title>Before you continue to YouTube</title>', true, NOW));
+});
+
+test('the background check fetches YouTube less often than Twitch', async (t) => {
+  const twitch = 'https://www.twitch.tv/alpha', channel = 'https://www.youtube.com/@lofigirl';
+  const at = Date.now() - 6 * 60 * 1000;
+  globalThis.chrome = { storage: { session: { get: async () => ({ liveCache: { [twitch]: { live: false, at }, [channel]: { live: false, at } } }), set: async () => {} } } };
+  const fetched = [];
+  t.mock.method(globalThis, 'fetch', async (url) => { fetched.push(url); return { ok: true, url, text: async () => '"isLive":true' }; });
+  await checkLive([twitch, channel], undefined, YOUTUBE_BACKGROUND_MS);
+  assert.equal(fetched.length, 1);
+  assert.match(fetched[0], /jtvnw/);
+  assert.equal((await checkLive([channel])).get(channel), true); // the popup wants it fresher
+  assert.equal(fetched[1], `${channel}/live`);
 });
